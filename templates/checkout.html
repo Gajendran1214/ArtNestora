@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}<div class="form"><h1>Payment</h1>
+<h2>Total: Rs.{{total}}</h2><form method="post">
+<select name="payment"><option>UPI</option><option>Card</option>
+<option>Net Banking</option><option>Cash on Delivery</option></select>
+<input placeholder="UPI ID / Card number (demo)" required>
+<button class="btn">Pay Now</button></form>
+<p>Idhu demo payment. Real Razorpay/Stripe apram connect pannalaam.</p></div>{% endblock %}

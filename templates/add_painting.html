@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}<div class="form"><h1>Add Painting</h1>
+<form method="post"><input name="name" placeholder="Painting peru" required>
+<select name="category">{% for c in categories %}<option>{{c}}</option>{% endfor %}</select>
+<input name="price" type="number" placeholder="Price" required>
+<input name="image" placeholder="Image URL (Pinterest/Unsplash link, optional)">
+<textarea name="description" placeholder="Description"></textarea>
+<button class="btn">Add Painting</button></form></div>{% endblock %}

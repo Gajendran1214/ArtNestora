@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<section class="hero"><h1>Buy Beautiful Hand-Made Art</h1>
+<p>Human art, pencil art, oil painting, modern art and many more.</p><br>
+<a class="btn" href="/gallery">Gallery Paaru</a></section>
+<div class="wrap"><h2>Art Categories</h2>
+{% for c in categories %}<a class="tag" href="/gallery?category={{c}}">{{c}}</a> {% endfor %}
+<h2>Latest Paintings</h2><div class="grid">
+{% for p in paintings %}<div class="card"><img src="{{p.image}}"><div>
+<span class="tag">{{p.category}}</span><h3>{{p.name}}</h3><p>Artist: {{p.artist}}</p>
+<p class="price">Rs.{{p.price}}</p><a class="btn" href="/cart/add/{{p.id}}">Add to Cart</a>
+</div></div>{% endfor %}</div></div>{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}<div class="wrap"><h1>Artist - Customer Chat</h1>
+<form method="post"><input name="message" placeholder="Message" required><button class="btn">Send</button></form>
+{% for m in messages %}<div class="card"><div><b>{{m.sender}}:</b> {{m.message}}</div></div><br>{% endfor %}
+</div>{% endblock %}

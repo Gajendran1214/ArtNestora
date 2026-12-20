@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block content %}<div class="wrap"><h1>Painting Gallery</h1>
+<form><input name="q" value="{{q}}" placeholder="Search painting or artist">
+<select name="category"><option value="">All Categories</option>
+{% for c in categories %}<option {% if c==cat %}selected{% endif %}>{{c}}</option>{% endfor %}</select>
+<button class="btn">Search</button></form><br><div class="grid">
+{% for p in paintings %}<div class="card"><img src="{{p.image}}"><div>
+<span class="tag">{{p.category}}</span><h3>{{p.name}}</h3><p>Artist: {{p.artist}}</p>
+<p>{{p.description}}</p><p class="price">Rs.{{p.price}}</p>
+<a class="btn" href="/cart/add/{{p.id}}">Add to Cart</a></div></div>{% endfor %}
+</div></div>{% endblock %}

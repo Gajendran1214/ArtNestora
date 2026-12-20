@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><title>ArtKart - Painting App</title>
+<link rel="stylesheet" href="/static/style.css"></head><body>
+<nav><a class="logo" href="/">🎨 ArtKart</a><a href="/">Home</a><a href="/gallery">Gallery</a>
+<a href="/live">Live Session</a><a href="/cart">Cart</a>
+{% if session.user %}<span style="color:#fdba74">{{session.user}} ({{session.role}})</span>
+{% if session.role=='admin' %}<a href="/admin">Admin</a>{% endif %}
+{% if session.role in ['artist','admin'] %}<a href="/add-painting">Add Painting</a>{% endif %}
+<a href="/my-orders">My Orders</a><a href="/chat">Chat</a><a href="/logout">Logout</a>
+{% else %}<a href="/login">Login</a><a href="/register">Register</a>{% endif %}</nav>
+{% block content %}{% endblock %}<footer>ArtKart - Hand-drawn paintings, live sessions, artist chat</footer>
+</body></html>

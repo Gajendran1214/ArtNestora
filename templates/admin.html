@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}<div class="wrap"><h1>Admin Dashboard</h1>
+<h2>Artist Verification Pending</h2><table><tr><th>Name</th><th>Email</th><th>Action</th></tr>
+{% for u in pending %}<tr><td>{{u.name}}</td><td>{{u.email}}</td>
+<td><a href="/admin/approve/{{u.id}}">✅ Approve</a> | <a href="/admin/reject/{{u.id}}">❌ Reject</a></td></tr>{% endfor %}</table>
+<h2>All Users</h2><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr>
+{% for u in users %}<tr><td>{{u.name}}</td><td>{{u.email}}</td><td>{{u.role}}</td><td>{{u.status}}</td></tr>{% endfor %}</table>
+<h2>Orders</h2><table><tr><th>Customer</th><th>Painting</th><th>Price</th><th>Payment</th><th>Status</th></tr>
+{% for o in orders %}<tr><td>{{o.user_email}}</td><td>{{o.painting_name}}</td><td>Rs.{{o.price}}</td><td>{{o.payment}}</td><td>{{o.status}}</td></tr>{% endfor %}</table>
+</div>{% endblock %}

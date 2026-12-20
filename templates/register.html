@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}<div class="form"><h1>Register</h1>
+<form method="post"><input name="name" placeholder="Peru" required>
+<input name="email" type="email" placeholder="Email" required>
+<input name="password" type="password" placeholder="Password" required>
+<select name="role"><option value="customer">Customer</option>
+<option value="artist">Artist (Admin verification venum)</option></select>
+<button class="btn">Register</button></form></div>{% endblock %}

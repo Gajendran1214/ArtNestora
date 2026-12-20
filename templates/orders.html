@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}<div class="wrap"><h1>My Orders</h1>
+<table><tr><th>Painting</th><th>Price</th><th>Payment</th><th>Status</th></tr>
+{% for o in orders %}<tr><td>{{o.painting_name}}</td><td>Rs.{{o.price}}</td><td>{{o.payment}}</td><td>{{o.status}}</td></tr>{% endfor %}
+</table></div>{% endblock %}

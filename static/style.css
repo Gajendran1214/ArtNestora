@@ -1,0 +1,12 @@
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#fff7ed;color:#222}
+nav{background:#1f2937;padding:16px;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+nav a{color:white;text-decoration:none;font-weight:bold}nav .logo{color:#fb923c;font-size:24px;margin-right:auto}
+.hero{background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url('https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?w=1600') center/cover;color:white;text-align:center;padding:90px 20px}
+.hero h1{font-size:52px;margin:0}.btn{background:#ea580c;color:white;padding:12px 24px;border-radius:30px;text-decoration:none;border:0;cursor:pointer;font-weight:bold}
+.wrap{max-width:1200px;margin:auto;padding:25px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.card{background:white;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px #ddd}.card img{width:100%;height:210px;object-fit:cover}
+.card div{padding:16px}.price{color:#ea580c;font-size:22px;font-weight:bold}.tag{background:#ffedd5;padding:5px 10px;border-radius:20px;font-size:13px}
+input,select,textarea{width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:10px}
+.form{max-width:460px;margin:30px auto;background:white;padding:25px;border-radius:16px;box-shadow:0 4px 16px #ddd}
+table{width:100%;background:white;border-collapse:collapse}td,th{padding:12px;border-bottom:1px solid #eee;text-align:left}
+footer{background:#1f2937;color:white;text-align:center;padding:25px;margin-top:40px}
