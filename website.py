@@ -3,7 +3,9 @@ import sqlite3
 
 app = Flask(__name__)
 app.secret_key = "gaja-painting-pro-secret"
-
+@app.route("/robots.txt")
+def robot():
+    return "User-agent: *\nAllow: /\n", 200, {"Content-Type": "text/plain"}
 CATEGORIES = ["Human Art","Stone Art","Blood Art","Pencil Art","Oil Painting",
 "Paint Art","Modern Art","Watercolor Art","Acrylic Art","Charcoal Art",
 "Digital Art","Abstract Art","Portrait Art","Landscape Art","Mural Art",
