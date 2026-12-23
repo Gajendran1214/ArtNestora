@@ -1,0 +1,29 @@
+ArtNestora Premium Black & Blue Version - Deploy Steps
+========================================
+
+GitHub repo: Gajendran1214/Artcart (already irukku)
+Render service ippo: Artkart -> https://artkart.onrender.com (already live). Brand name ArtNestora aanaalum URL automatic-a maaradhu; pudhu Render service/custom domain apram set pannalaam.
+
+STEP BY STEP (oru oru step-a pannunga):
+1. Indha zip-a laptop-la extract pannunga
+2. GitHub-la Gajendran1214/Artcart repo open pannunga
+3. "Add file" > "Upload files" click pannunga
+4. Extract panna folder-kulla irukkura ella file/folder-um upload pannunga:
+   website.py, requirements.txt, Procfile, README.txt, DEPLOY.txt,
+   templates folder, static folder
+   (Same name file irundha GitHub replace pannidum - adhu dhaan venum)
+5. "Commit changes" click pannunga
+6. Render automatic-a deploy pannum. 2-3 nimisham wait pannunga.
+7. https://artkart.onrender.com open panni pudhu premium black-blue theme varudha paarunga.
+
+IMPORTANT NOTES:
+- painting.db upload pannaadhinga (local test database). Render-la pudhu
+  database automatic-a create aagum. Free tier-la database restart-la reset
+  aagalaam - permanent database venum-na Render Postgres add pannanum (later).
+- Google verification meta tag base.html-laye irukku, so Search Console
+  ownership pogadhu. robots.txt Allow:/ varum, sitemap.xml-um irukku.
+- Real payment-ku Render > Environment-la add pannunga:
+  RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET (README.txt paarunga)
+- Build command: pip install -r requirements.txt
+  Start command: gunicorn website:app
+  (already set aayirukku, maatha thevai illa)

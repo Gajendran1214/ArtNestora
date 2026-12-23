@@ -1,5 +1,10 @@
-{% extends "base.html" %}{% block content %}<div class="form"><h1>Login</h1>
-<form method="post"><input name="email" type="email" placeholder="Email" required>
-<input name="password" type="password" placeholder="Password" required>
-<button class="btn">Login</button></form>
-<p>Admin demo: admin@painting.com / admin123</p></div>{% endblock %}
+{% extends "base.html" %}{% block content %}<section class="panel" style="max-width:520px;margin:auto;text-align:center">
+<img src="/static/logo.png" alt="ArtNestora" style="width:260px;max-width:90%;height:auto">
+<h1>Welcome to ArtNestora</h1>
+<p class="muted">Already account irundha <b>Sign In</b> pannunga. Pudhu user-na <b>Create Account</b> pannunga.</p>
+<form method="post" style="text-align:left"><label>Email<input name="email" type="email" required></label>
+<label>Password<input name="password" type="password" required></label>
+<button class="btn orange" style="width:100%">Sign In</button></form>
+<p class="muted">New to ArtNestora?</p>
+<a class="btn" href="/register" style="display:block">Create New Account</a>
+<p class="muted">Artist account admin verification apram dhaan open aagum.</p></section>{% endblock %}

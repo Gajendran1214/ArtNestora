@@ -1,4 +1,10 @@
-{% extends "base.html" %}{% block content %}<div class="wrap"><h1>Cart</h1>
-{% for p in items %}<div class="card"><div><h3>{{p.name}}</h3><p class="price">Rs.{{p.price}}</p></div></div><br>{% endfor %}
-<h2>Total: Rs.{{total}}</h2>{% if items %}<a class="btn" href="/checkout">Checkout / Payment</a>{% endif %}
-</div>{% endblock %}
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>My Cart</h1>
+{% if items %}<table class="list"><tr><th>Art</th><th>Artist</th><th>Price</th><th>Qty</th><th>Total</th><th></th></tr>
+{% for it in items %}<tr><td><a href="/product/{{ it.p.id }}">{{ it.p.name }}</a></td><td>{{ it.p.artist }}</td>
+<td>Rs.{{ it.p.price }}</td><td>{{ it.qty }}</td><td>Rs.{{ it.line }}</td>
+<td><a href="/cart/remove/{{ it.p.id }}">Remove</a></td></tr>{% endfor %}</table>
+<div class="summary"><div>Subtotal: Rs.{{ subtotal }}</div>
+<div>Delivery: {{ 'FREE' if delivery==0 else 'Rs.'~delivery }} (Rs.999 mela free)</div>
+<div class="price">Total: Rs.{{ total }}</div></div>
+<a class="btn orange" href="/checkout">Place Order</a>
+{% else %}<p class="empty">Cart empty. <a href="/gallery">Art paarunga</a></p>{% endif %}</section>{% endblock %}

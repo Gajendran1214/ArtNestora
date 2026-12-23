@@ -1,11 +1,12 @@
 {% extends "base.html" %}{% block content %}
-<section class="hero"><h1>Buy Beautiful Hand-Made Art</h1>
-<p>Human art, pencil art, oil painting, modern art and many more.</p><br>
-<a class="btn" href="/gallery">Gallery Paaru</a></section>
-<div class="wrap"><h2>Art Categories</h2>
-{% for c in categories %}<a class="tag" href="/gallery?category={{c}}">{{c}}</a> {% endfor %}
-<h2>Latest Paintings</h2><div class="grid">
-{% for p in paintings %}<div class="card"><img src="{{p.image}}"><div>
-<span class="tag">{{p.category}}</span><h3>{{p.name}}</h3><p>Artist: {{p.artist}}</p>
-<p class="price">Rs.{{p.price}}</p><a class="btn" href="/cart/add/{{p.id}}">Add to Cart</a>
-</div></div>{% endfor %}</div></div>{% endblock %}
+<section class="hero"><h1>India's Art Bazaar</h1>
+<p>Pencil art mudhal Tanjore painting varai - ella art types-um orey idathula. Artist live-la draw pandradha paathu, pesi, order pannunga.</p>
+<a class="btn yellow" href="/gallery">Shop Art</a> <a class="btn white" href="/live">Watch Live Sessions</a></section>
+<section class="panel"><h2>Shop by Art Type</h2><div class="chips">
+{% for c in categories %}<a class="chip" href="/gallery?category={{ c|urlencode }}">{{ c }}</a>{% endfor %}</div></section>
+{% if sessions %}<section class="panel"><h2>Upcoming Live Sessions</h2>
+{% for s in sessions %}<div class="row"><b>{{ s.title }}</b> by {{ s.artist }} - {{ s.session_time }} <a class="btn small" href="/live/{{ s.id }}">Join</a></div>{% endfor %}</section>{% endif %}
+<section class="panel"><h2>Latest Artworks</h2>
+{% if paintings %}<div class="grid">{% for p in paintings %}{% include "_card.html" %}{% endfor %}</div>
+{% else %}<p class="empty">Innum paintings add pannala. Artist account create panni, admin approval vaangi, unga art-a price-oda post pannunga.</p>{% endif %}</section>
+{% endblock %}

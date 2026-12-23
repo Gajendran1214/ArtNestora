@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}<section class="panel" style="text-align:center">
+<h1>Order Placed Successfully</h1><p>Order ID: <b>{{ code }}</b></p><p>Total: <b>Rs.{{ total }}</b></p>
+{% if demo %}<p><b>Demo payment:</b> Razorpay keys set pannala, so real kaasu cut aagala. Real payment-ku README paarunga.</p>{% endif %}
+<p>Order status My Orders-la paakalaam: Placed - Confirmed - Packed - Shipped - Delivered.</p>
+<a class="btn" href="/my-orders">My Orders</a> <a class="btn white" href="/gallery">Continue Shopping</a></section>{% endblock %}

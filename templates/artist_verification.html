@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block content %}<section class="panel" style="max-width:640px;margin:auto"><h1>Artist Verification Update</h1>
+<p class="muted">Admin more proof ketta, illa account reject aana, correct original proof inga marupadiyum submit pannunga.</p>
+<form method="post">
+<label>Artist email<input name="email" type="email" required></label>
+<label>Password<input name="password" type="password" required></label>
+<label>Mobile / WhatsApp number<input name="phone" required></label>
+<label>City, State, Country<input name="city_state" required></label>
+<label>Portfolio / Instagram link (optional)<input name="portfolio_url" type="url"></label>
+<label>Sample painting 1 photo link<input name="sample1" type="url" required></label>
+<label>Sample painting 2 photo link<input name="sample2" type="url" required></label>
+<label>Sample painting 3 photo link<input name="sample3" type="url" required></label>
+<label>Progress photo link<input name="progress_photo" type="url" required></label>
+<label>Experience<input name="experience" required></label>
+<label>Art categories<input name="art_categories" required></label>
+<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="original_declaration" value="yes" required style="width:auto;margin-top:4px"> Indha sample paintings ellame en original work.</label>
+<button class="btn orange">Verification Submit Pannu</button></form></section>{% endblock %}

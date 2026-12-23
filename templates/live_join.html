@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}<div class="layout">
+<section class="panel grow"><h1>{{ s.title }}</h1>
+<p>Artist: <b>{{ s.artist }}</b> - {{ s.session_time }}</p><p>{{ s.description }}</p>
+{% if s.stream_link %}<a class="btn orange" href="{{ s.stream_link }}" target="_blank" rel="noopener">Watch Live Stream</a>
+<p class="muted">Stream vera tab-la open aagum. Indha page-la chat pannite paarunga.</p>
+{% else %}<p class="empty">Artist innum stream link add pannala. Chat-la kelunga.</p>{% endif %}
+</section>
+<aside class="filters" style="width:340px"><h3>Live Chat - Kelvi Kelunga</h3>
+<div class="chatbox">{% for m in messages %}<div><b>{{ m.sender }}:</b> {{ m.message }}</div>
+{% else %}<div class="muted">First message neenga podunga.</div>{% endfor %}</div>
+{% if session.user %}<form method="post"><label>Message<input name="message" required placeholder="Artist kitta kelvi kelunga..."></label>
+<button class="btn small">Send</button></form>
+{% else %}<p><a href="/login">Login</a> panna chat panna laam.</p>{% endif %}
+</aside></div>{% endblock %}

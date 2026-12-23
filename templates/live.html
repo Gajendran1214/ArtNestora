@@ -1,3 +1,8 @@
-{% extends "base.html" %}{% block content %}<div class="wrap"><h1>Live Painting Session</h1>
-<div class="card"><div><h2>Artist Live Demo</h2><p>Customer artist varaiyuradha live-a paathu feedback kudakkalaam.</p>
-<p>Google Meet / YouTube Live link inga add pannalaam.</p></div></div></div>{% endblock %}
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>Artist Live Sessions</h1>
+<p>Artist live-la draw pandradha paarunga, chat-la kelvi kelunga, pudicha art-a order pannunga.</p>
+{% if session.role in ['artist','admin'] %}<a class="btn orange" href="/live/create">Schedule My Live Session</a>{% endif %}
+{% if sessions %}{% for s in sessions %}<div class="row">
+<b>{{ s.title }}</b> by {{ s.artist }} - {{ s.session_time }}
+{% if s.session_time <= now_str %}<span class="rating">LIVE / Started</span>{% else %}<span class="muted">Upcoming</span>{% endif %}
+<br><span class="muted">{{ s.description }}</span> <a class="btn small" href="/live/{{ s.id }}">Join + Chat</a></div>{% endfor %}
+{% else %}<p class="empty">Innum live session schedule pannala.</p>{% endif %}</section>{% endblock %}

@@ -1,10 +1,17 @@
-{% extends "base.html" %}{% block content %}<div class="wrap"><h1>Painting Gallery</h1>
-<form><input name="q" value="{{q}}" placeholder="Search painting or artist">
-<select name="category"><option value="">All Categories</option>
-{% for c in categories %}<option {% if c==cat %}selected{% endif %}>{{c}}</option>{% endfor %}</select>
-<button class="btn">Search</button></form><br><div class="grid">
-{% for p in paintings %}<div class="card"><img src="{{p.image}}"><div>
-<span class="tag">{{p.category}}</span><h3>{{p.name}}</h3><p>Artist: {{p.artist}}</p>
-<p>{{p.description}}</p><p class="price">Rs.{{p.price}}</p>
-<a class="btn" href="/cart/add/{{p.id}}">Add to Cart</a></div></div>{% endfor %}
-</div></div>{% endblock %}
+{% extends "base.html" %}{% block content %}
+<div class="layout"><aside class="filters"><h3>Filters</h3>
+<form method="get" action="/gallery">
+<label>Search<input name="q" value="{{ q }}"></label>
+<label>Category<select name="category"><option value="">All Art Types</option>
+{% for c in categories %}<option {% if c==cat %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label>Max Price (Rs.)<input name="max_price" type="number" value="{{ max_price }}"></label>
+<label>Sort By<select name="sort">
+<option value="new" {% if sort=='new' %}selected{% endif %}>Newest</option>
+<option value="price_low" {% if sort=='price_low' %}selected{% endif %}>Price: Low to High</option>
+<option value="price_high" {% if sort=='price_high' %}selected{% endif %}>Price: High to Low</option>
+<option value="rating" {% if sort=='rating' %}selected{% endif %}>Rating</option></select></label>
+<button class="btn">Apply Filters</button></form></aside>
+<section class="panel grow"><h2>{{ cat or 'All Artworks' }} <span class="muted">({{ paintings|length }} items)</span></h2>
+{% if paintings %}<div class="grid">{% for p in paintings %}{% include "_card.html" %}{% endfor %}</div>
+{% else %}<p class="empty">Indha category-la innum art illa. Artist post pannadhum inga varum.</p>{% endif %}</section></div>
+{% endblock %}

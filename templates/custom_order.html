@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}<section class="panel" style="max-width:640px;margin:auto">
+<h1>Custom Art Order</h1><p>Artist: <b>{{ p.artist }}</b> - {{ p.category }}</p>
+<p>Unga photo / idea-va artist draw panna sollunga. Artist price confirm pannadhum dhaan order start aagum.</p>
+<p><b>Note:</b> Custom art-ku mind-change return kedayaadhu. Damaged/wrong/not-as-described mattum claim. <a href="/return-policy">Policy</a></p>
+<form method="post"><label>Enna draw pannanum? (details)<textarea name="details" rows="4" required placeholder="Example: En appa-amma photo-va pencil portrait A3 size-la venum"></textarea></label>
+<label>Size<input name="size" placeholder="A4 / A3 / 12x18 inch"></label>
+<label>Budget (Rs.)<input name="budget" type="number" min="0"></label>
+<button class="btn orange">Send Custom Request</button></form></section>{% endblock %}

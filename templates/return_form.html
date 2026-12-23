@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}<section class="panel" style="max-width:640px;margin:auto">
+<h1>Return / Claim - Order {{ o.order_code }}</h1>
+{% for i in items %}<div class="row">{{ i.painting_name }} [{{ i.art_type }}]</div>{% endfor %}
+{% if not eligible %}<p><b>Indha order ippo return eligible illa.</b> Delivery aana 7 days-kulla dhaan return/claim poda mudiyum. <a href="/return-policy">Policy paarunga</a></p>
+{% else %}{% if has_custom %}<p><b>Custom art order:</b> damaged / wrong item / not as described mattum dhaan claim panna mudiyum. Mind-change return kedayaadhu.</p>{% endif %}
+<form method="post"><label>Reason<select name="reason">
+<option value="damaged">Damaged in delivery</option>
+<option value="wrong_item">Wrong item vandhirukku</option>
+<option value="not_as_described">Sonna maadhiri illa (not as described)</option>
+{% if not has_custom %}<option value="changed_mind">Mind change / pudikkala (ready-made only)</option>
+<option value="quality">Quality issue</option>{% endif %}</select></label>
+<label>Details<textarea name="details" rows="3" placeholder="Enna problem-nu sollunga"></textarea></label>
+<label>Photo URL (damage photo link - claim-ku mukkiyam)<input name="photo_url"></label>
+<button class="btn orange">Submit Return Request</button></form>{% endif %}
+</section>{% endblock %}

@@ -1,7 +1,30 @@
-{% extends "base.html" %}{% block content %}<div class="form"><h1>Register</h1>
-<form method="post"><input name="name" placeholder="Peru" required>
-<input name="email" type="email" placeholder="Email" required>
-<input name="password" type="password" placeholder="Password" required>
-<select name="role"><option value="customer">Customer</option>
-<option value="artist">Artist (Admin verification venum)</option></select>
-<button class="btn">Register</button></form></div>{% endblock %}
+{% extends "base.html" %}{% block content %}<section class="panel" style="max-width:640px;margin:auto"><h1>Create Account</h1><p class="muted">Pudhu account create pandradhu dhaan Sign Up. Already account irundha <a href="/login">Sign In pannunga</a>.</p>
+<form method="post"><label>Name<input name="name" required></label>
+<label>Email<input name="email" type="email" required></label>
+<label>Password<input name="password" type="password" required></label>
+<p><b>Account type select pannunga</b></p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<label style="border:1px solid rgba(0,194,255,.45);border-radius:14px;padding:14px;cursor:pointer">
+<input type="radio" name="role" value="customer" checked style="width:auto"> <b>Customer</b><br>
+<span class="muted">Art vaanga, custom order, live session paakka</span></label>
+<label style="border:1px solid rgba(0,194,255,.45);border-radius:14px;padding:14px;cursor:pointer">
+<input type="radio" name="role" value="artist" style="width:auto"> <b>Artist</b><br>
+<span class="muted">Art vikka, live session nadatha. Admin verification thevai</span></label>
+</div>
+<div id="artistFields" style="display:none">
+<h2>Artist Verification</h2>
+<p class="muted">Admin unga original work check panna indha details thevai. Sample photo links public image link-a irukkanum.</p>
+<label>Mobile / WhatsApp number<input name="phone" placeholder="+91 ..."></label>
+<label>City, State, Country<input name="city_state" placeholder="Pudukkottai, Tamil Nadu, India"></label>
+<label>Portfolio / Instagram link (optional)<input name="portfolio_url" type="url" placeholder="https://instagram.com/..."></label>
+<label>Sample painting 1 photo link<input name="sample1" type="url" placeholder="https://..."></label>
+<label>Sample painting 2 photo link<input name="sample2" type="url" placeholder="https://..."></label>
+<label>Sample painting 3 photo link<input name="sample3" type="url" placeholder="https://..."></label>
+<label>Progress photo link (varayura stage / name + date oda painting)<input name="progress_photo" type="url" placeholder="https://..."></label>
+<label>Experience<input name="experience" placeholder="Example: 3 years pencil portrait"></label>
+<label>Art categories<input name="art_categories" placeholder="Pencil, Portrait, Tanjore"></label>
+<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="original_declaration" value="yes" style="width:auto;margin-top:4px"> Indha sample paintings ellame en original work. Vera yaroda art-um copy panni vikka maatten.</label>
+</div>
+<button class="btn orange">Create Account</button></form>
+<p class="muted">Artist account admin verify panni approve pannadhum dhaan login panna mudiyum. More proof ketta <a href="/artist-verification">Artist Verification page</a>-la submit pannalaam.</p></section>
+<script>const a=document.getElementById('artistFields');function t(){a.style.display=document.querySelector('input[name=role]:checked').value==='artist'?'block':'none'}document.querySelectorAll('input[name=role]').forEach(r=>r.addEventListener('change',t));t();</script>{% endblock %}

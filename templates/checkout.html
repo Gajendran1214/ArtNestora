@@ -1,7 +1,23 @@
-{% extends "base.html" %}{% block content %}<div class="form"><h1>Payment</h1>
-<h2>Total: Rs.{{total}}</h2><form method="post">
-<select name="payment"><option>UPI</option><option>Card</option>
-<option>Net Banking</option><option>Cash on Delivery</option></select>
-<input placeholder="UPI ID / Card number (demo)" required>
-<button class="btn">Pay Now</button></form>
-<p>Idhu demo payment. Real Razorpay/Stripe apram connect pannalaam.</p></div>{% endblock %}
+{% extends "base.html" %}{% block content %}<div class="layout">
+<section class="panel grow"><h1>Delivery Details</h1>
+<form method="post">
+<label>Full Name<input name="name" required></label>
+<label>Phone Number<input name="phone" required></label>
+<label>Email<input name="email" type="email" required></label>
+<label>Full Address (House no, Street, Area)<textarea name="address" rows="3" required></textarea></label>
+<label>City<input name="city" required></label>
+<label>State<input name="state" required></label>
+<label>Pincode<input name="pincode" maxlength="6" required></label>
+<label>Landmark (optional)<input name="landmark"></label>
+<label>Delivery Instructions (optional)<input name="instructions" placeholder="Example: Evening delivery pannunga"></label>
+<h3>Payment Method</h3>
+<label><input type="radio" name="payment" value="online" style="width:auto" checked>
+Online Payment - UPI / Card / Net Banking (Razorpay safe payment){% if not razorpay_ready %} <b>[Ippo DEMO mode - real kaasu cut aagaadhu]</b>{% endif %}</label>
+<label><input type="radio" name="payment" value="cod" style="width:auto"> Cash on Delivery (COD)</label>
+<p class="muted">Card details ArtNestora kekkaadhu, store-um pannaadhu. Online payment Razorpay secure page-la dhaan nadakkum.</p>
+<button class="btn orange">Confirm Order</button></form></section>
+<aside class="filters" style="width:300px"><h3>Order Summary</h3>
+{% for it in items %}<div class="row">{{ it.p.name }} x {{ it.qty }} - Rs.{{ it.line }}</div>{% endfor %}
+<div class="row">Subtotal: Rs.{{ subtotal }}</div>
+<div class="row">Delivery: {{ 'FREE' if delivery==0 else 'Rs.'~delivery }}</div>
+<div class="price">Total: Rs.{{ total }}</div></aside></div>{% endblock %}

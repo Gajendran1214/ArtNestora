@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}{{ p.name }} - ArtNestora{% endblock %}{% block content %}
+<div class="product-layout"><div class="panel"><img class="big-img" src="{{ p.image }}" alt="{{ p.name }}"></div>
+<div class="panel grow"><h1>{{ p.name }}</h1>
+<div class="muted">{{ p.category }} - Artist: <b>{{ p.artist }}</b>{% if artist_user and artist_user.status=="approved" %} - Verified Artist{% if delivered_orders < 5 %} - New Artist ({{ delivered_orders }}/5 orders){% endif %}{% endif %}</div>
+<div class="rating">{{ '%.1f'|format(p.rating) if p.rating else 'New artwork' }} star</div>
+<div class="price big">Rs.{{ p.price }}{% if p.mrp and p.mrp > p.price %} <s>Rs.{{ p.mrp }}</s> <span class="off">{{ ((p.mrp-p.price)*100//p.mrp) }}% off</span>{% endif %}</div>
+<p>{{ p.description }}</p>
+<table class="spec">
+<tr><td>Size</td><td>{{ p.size or '-' }}</td></tr>
+<tr><td>Medium</td><td>{{ p.medium or p.category }}</td></tr>
+<tr><td>Type</td><td>{{ 'Custom / personalised art (unga sollradhu pola draw pannuvaanga)' if p.art_type=='custom' else 'Ready-made art' }}</td></tr>
+<tr><td>Delivery</td><td>Estimated by {{ delivery_date }} - Rs.999 mela free delivery</td></tr>
+<tr><td>Returns</td><td>{% if p.art_type=='custom' %}Custom art: damaged / wrong item / sonna maadhiri illana mattum claim.{% else %}Delivery aana 7 days-kulla return request poda laam.{% endif %} <a href="/return-policy">Policy paarunga</a></td></tr></table>
+<div class="pincheck"><input id="pin" maxlength="6" placeholder="Enter delivery pincode">
+<button class="btn small" onclick="checkPin()">Check</button> <span id="pinmsg"></span></div>
+<form method="post" action="/cart/add/{{ p.id }}" class="buyrow">
+<label>Qty <input name="qty" type="number" value="1" min="1" style="width:60px"></label>
+<button class="btn yellow" type="submit">Add to Cart</button>
+<button class="btn orange" type="submit" name="buy_now" value="1">Buy Now</button></form>
+<a class="btn white" href="/custom-order/{{ p.id }}">Indha artist kitta custom art order pannu</a>
+<p class="muted">Safe payment: Razorpay (UPI/Card/Net Banking) illa Cash on Delivery. Card details ArtNestora store pannaadhu.</p>
+</div></div>
+{% if related %}<section class="panel"><h2>Similar Art</h2><div class="grid">{% for p in related %}{% include "_card.html" %}{% endfor %}</div></section>{% endif %}
+<script>function checkPin(){fetch('/pincode-check?pincode='+document.getElementById('pin').value).then(r=>r.json()).then(d=>document.getElementById('pinmsg').textContent=d.message);}</script>
+{% endblock %}

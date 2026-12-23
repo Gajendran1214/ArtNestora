@@ -1,7 +1,13 @@
-{% extends "base.html" %}{% block content %}<div class="form"><h1>Add Painting</h1>
-<form method="post"><input name="name" placeholder="Painting peru" required>
-<select name="category">{% for c in categories %}<option>{{c}}</option>{% endfor %}</select>
-<input name="price" type="number" placeholder="Price" required>
-<input name="image" placeholder="Image URL (Pinterest/Unsplash link, optional)">
-<textarea name="description" placeholder="Description"></textarea>
-<button class="btn">Add Painting</button></form></div>{% endblock %}
+{% extends "base.html" %}{% block content %}<section class="panel" style="max-width:640px;margin:auto"><h1>Sell Your Art</h1>
+<p class="muted">ArtNestora commission {{ commission_percent }}% da. Example: Rs.5,000 painting vithaa commission Rs.1,000, artist-ku Rs.4,000. Delivery charge-la commission illa.</p><form method="post"><label>Art Name<input name="name" required></label>
+<label>Category<select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></label>
+<label>Your Price (Rs.) - neenga dhaan price fix pannanum<input name="price" type="number" min="1" required></label>
+<label>MRP / Old Price (Rs., optional - discount kaatta)<input name="mrp" type="number" min="0"></label>
+<label>Size (example: A3, 12x18 inch)<input name="size"></label>
+<label>Medium (example: Pencil on paper)<input name="medium"></label>
+<label>Art Type<select name="art_type"><option value="ready">Ready-made art (return possible)</option>
+<option value="custom">Custom art (customer sollradhu pola draw pannuven)</option></select></label>
+<label>Delivery Days<input name="delivery_days" type="number" value="5" min="1"></label>
+<label>Image URL (Pinterest / photo link paste pannunga)<input name="image"></label>
+<label>Description<textarea name="description" rows="4"></textarea></label>
+<button class="btn orange">Post Art</button></form></section>{% endblock %}

@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block content %}<div class="wrap"><h1>Artist - Customer Chat</h1>
-<form method="post"><input name="message" placeholder="Message" required><button class="btn">Send</button></form>
-{% for m in messages %}<div class="card"><div><b>{{m.sender}}:</b> {{m.message}}</div></div><br>{% endfor %}
-</div>{% endblock %}
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>ArtNestora Chat</h1>
+<form method="post"><label>Message<input name="message" required></label><button class="btn small">Send</button></form>
+<div class="chatbox" style="margin-top:12px">{% for m in messages %}<div><b>{{ m.sender }}:</b> {{ m.message }}</div>{% endfor %}</div>
+</section>{% endblock %}

@@ -1,0 +1,8 @@
+<div class="card">
+<a href="/product/{{ p.id }}"><img src="{{ p.image }}" alt="{{ p.name }}" loading="lazy"></a>
+<div class="card-body"><a class="card-title" href="/product/{{ p.id }}">{{ p.name }}</a>
+<div class="muted">{{ p.category }} - by {{ p.artist }}</div>
+<div class="rating">{{ '%.1f'|format(p.rating) if p.rating else 'New' }} star</div>
+<div class="price">Rs.{{ p.price }}{% if p.mrp and p.mrp > p.price %} <s>Rs.{{ p.mrp }}</s> <span class="off">{{ ((p.mrp-p.price)*100//p.mrp) }}% off</span>{% endif %}</div>
+<div class="muted">{{ 'Custom art - made for you' if p.art_type=='custom' else 'Ready-made art' }}</div>
+<a class="btn small" href="/cart/add/{{ p.id }}">Add to Cart</a></div></div>
