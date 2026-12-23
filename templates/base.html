@@ -30,6 +30,7 @@
     {% else %}
     <a class="nav-item" href="/login"><span class="nav-icon">&#128100;</span><span class="nav-label">Login &#9662;</span></a>
     {% endif %}
+    {% if session.user %}<a class="nav-item" href="/notifications" aria-label="Notifications"><span class="nav-icon">&#128276;{% if unread_notifications %}<b class="badge nav-badge">{{ unread_notifications }}</b>{% endif %}</span><span class="nav-label">Alerts</span></a>{% endif %}
     <a class="nav-item" href="/wishlist"><span class="nav-icon">&#10084;{% if wishlist_count %}<b class="badge nav-badge">{{ wishlist_count }}</b>{% endif %}</span><span class="nav-label">Wishlist</span></a>
     <a class="nav-item" href="/cart"><span class="nav-icon">&#128722;{% if cart_count %}<b class="badge nav-badge">{{ cart_count }}</b>{% endif %}</span><span class="nav-label">Cart</span></a>
   </nav>

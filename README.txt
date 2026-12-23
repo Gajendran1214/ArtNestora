@@ -57,3 +57,6 @@ PAYMENT - SAFE-A IRUKKANUM
 - Key Secret yaarukkum anuppaadha, GitHub-la poda koodaadhu. Environment-la mattum podanum.
 
 DEPLOY (GitHub + Render) - DEPLOY.txt paarunga
+
+
+PHOTO UPLOADS: Sample paintings, progress photo, profile photo, painting photo and damage photo are uploaded directly (no image links). JPG/PNG/WebP, each under 10 MB; photos are resized and stored in the database.

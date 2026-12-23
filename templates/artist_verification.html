@@ -1,18 +1,18 @@
 {% extends "base.html" %}{% block content %}<section class="panel" style="max-width:640px;margin:auto"><h1>Artist Verification Update</h1>
 <p class="muted">If the admin requested more proof, or your account was rejected, submit your correct original proof here again.</p>
-<form method="post">
+<form method="post" enctype="multipart/form-data">
 <label>Artist email<input name="email" type="email" required></label>
 <label>Password<input name="password" type="password" required></label>
 <label>Mobile / WhatsApp number<input name="phone" required></label>
 <label>City, State, Country<input name="city_state" required></label>
 <label>Portfolio / Instagram link (Optional - you can skip)<input name="portfolio_url" type="url"></label>
-<label>Sample painting 1 photo link<input name="sample1" type="url" required></label>
+<label>Sample painting 1 photo<input name="sample1" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required></label>
 <label>Sample painting 1 date<input name="sample1_date" type="date" required></label>
-<label>Sample painting 2 photo link<input name="sample2" type="url" required></label>
+<label>Sample painting 2 photo<input name="sample2" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required></label>
 <label>Sample painting 2 date<input name="sample2_date" type="date" required></label>
-<label>Sample painting 3 photo link<input name="sample3" type="url" required></label>
+<label>Sample painting 3 photo<input name="sample3" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required></label>
 <label>Sample painting 3 date<input name="sample3_date" type="date" required></label>
-<label>Progress photo link<input name="progress_photo" type="url" required></label>
+<label>Progress photo<input name="progress_photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required></label>
 <label>Experience<input name="experience" required></label>
 <label>Art categories<input name="art_categories" required></label>
 <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="original_declaration" value="yes" required style="width:auto;margin-top:4px"> All these sample paintings are my original work.</label>

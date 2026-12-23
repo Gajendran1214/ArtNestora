@@ -1,9 +1,10 @@
 from flask import Flask, render_template, request, redirect, session, url_for, jsonify
-import sqlite3, os, hmac, hashlib, base64, json, urllib.request, urllib.error
+import sqlite3, os, hmac, hashlib, base64, json, urllib.request, urllib.error, io
 from datetime import datetime, timedelta
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "gaja-artnestora-secret")
+app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024  # several photos in one form
 
 CATEGORIES = [
 "3D Art","Abstract Art","Acrylic Art","Animal Art",
@@ -227,6 +228,28 @@ def init_db():
     elif not con.execute("SELECT * FROM users WHERE email='admin@painting.com'").fetchone():
         con.execute("INSERT INTO users(name,email,password,role,status) VALUES(?,?,?,?,?)",
                     ("Admin","admin@painting.com","admin123","admin","approved"))
+    # Backfill: artists already waiting for approval before admin
+    # notifications existed still alert every admin once (deduplicated by
+    # checking for an existing notification naming that artist).
+    admins = [r[0] for r in con.execute(
+        "SELECT email FROM users WHERE role='admin' AND email IS NOT NULL AND email<>''")]
+    if admins:
+        for artist in con.execute(
+                "SELECT name,email FROM users WHERE role='artist'"
+                " AND status IN ('pending','more_proof')").fetchall():
+            title = (f"New artist verification: {artist[0]} ({artist[1]})"
+                     " is waiting for approval")
+            for admin_addr in admins:
+                exists = con.execute(
+                    "SELECT 1 FROM notifications WHERE user_email=? AND title=?",
+                    (admin_addr, title)).fetchone()
+                if not exists:
+                    con.execute(
+                        "INSERT INTO notifications(user_email,title,body,link,is_read,created)"
+                        " VALUES(?,?,?,?,0,?)",
+                        (admin_addr, title,
+                         "Open the Admin Dashboard to check the sample paintings and approve or reject this artist.",
+                         "/admin", now()))
     con.commit(); con.close()
 
 PAINTING_SELECT = """SELECT p.*, COALESCE(r.avg_rating,0) AS avg_rating,
@@ -388,6 +411,66 @@ def search_suggestions():
                          "category": r["category"] or "", "url": f"/product/{r['id']}"} for r in rows]
     return jsonify(categories=cat_results, paintings=painting_results)
 
+
+# ---------- Photo uploads (no image links) ----------
+# Uploaded photos are resized and stored as data URLs in the existing
+# TEXT columns, so they survive in the database (no file storage needed
+# on Render's free tier, where the disk resets on deploy).
+MAX_PHOTO_BYTES = 10 * 1024 * 1024       # per photo, before resizing
+MAX_PHOTO_BYTES_NO_PILLOW = 2 * 1024 * 1024
+ALLOWED_PHOTO_FORMATS = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
+
+def _photo_magic(data):
+    if data[:3] == b"\xff\xd8\xff": return "JPEG"
+    if data[:8] == b"\x89PNG\r\n\x1a\n": return "PNG"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP": return "WEBP"
+    return None
+
+def image_upload(field, label, max_dim=1200, required=False):
+    """Return (data_url_or_None, error_or_None) for an uploaded photo.
+    data_url is None when no file was chosen (and not required)."""
+    f = request.files.get(field)
+    if not f or not f.filename:
+        if required:
+            return None, f"Please upload {label}."
+        return None, None
+    data = f.read()
+    if not data:
+        return None, f"{label.capitalize()} file is empty. Please choose the photo again."
+    if len(data) > MAX_PHOTO_BYTES:
+        return None, f"{label.capitalize()} is too large. Please upload a photo smaller than 10 MB."
+    fmt = _photo_magic(data)
+    if fmt not in ALLOWED_PHOTO_FORMATS:
+        return None, f"{label.capitalize()} must be a JPG, PNG or WebP photo."
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        if len(data) > MAX_PHOTO_BYTES_NO_PILLOW:
+            return None, f"{label.capitalize()} is too large. Please upload a photo smaller than 2 MB."
+        return "data:%s;base64,%s" % (ALLOWED_PHOTO_FORMATS[fmt],
+                                      base64.b64encode(data).decode()), None
+    try:
+        img = Image.open(io.BytesIO(data)); img.load()
+        if img.format not in ALLOWED_PHOTO_FORMATS:
+            return None, f"{label.capitalize()} must be a JPG, PNG or WebP photo."
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ("RGBA", "LA", "P"):
+            img = img.convert("RGBA")
+            bg = Image.new("RGB", img.size, (255, 255, 255))
+            bg.paste(img, mask=img.split()[-1]); img = bg
+        else:
+            img = img.convert("RGB")
+        img.thumbnail((max_dim, max_dim))
+        out = io.BytesIO(); img.save(out, "JPEG", quality=82, optimize=True)
+    except Exception:
+        return None, f"{label.capitalize()} could not be read. Please upload a JPG, PNG or WebP photo."
+    return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode(), None
+
+@app.errorhandler(413)
+def too_large(e):
+    return render_template("message.html", title="Photos Too Large",
+        text="The photos you uploaded are too large together. Please upload smaller photos (each under 10 MB) and try again."), 413
+
 # ---------- Auth ----------
 def valid_sample_dates(f):
     for x in ("sample1_date","sample2_date","sample3_date"):
@@ -403,19 +486,22 @@ def register():
         role = request.form["role"]
         status = "pending" if role == "artist" else "approved"
         f = request.form
-        profile_photo = f.get("profile_photo","").strip()
-        if profile_photo and not (profile_photo.startswith("https://") or profile_photo.startswith("http://")):
-            return render_template("message.html", title="Profile Photo Link Wrong",
-                text="Please provide a valid http/https image link for your profile photo, or leave it blank.")
+        profile_photo, err = image_upload("profile_photo", "your profile photo", max_dim=512)
+        if err:
+            return render_template("message.html", title="Profile Photo Problem", text=err)
+        profile_photo = profile_photo or ""
+        samples = {}
         if role == "artist":
-            required = ["phone","city_state","sample1","sample2","sample3","sample1_date","sample2_date","sample3_date","progress_photo","experience","art_categories"]
+            required = ["phone","city_state","sample1_date","sample2_date","sample3_date","experience","art_categories"]
             if any(not f.get(x,"").strip() for x in required) or not valid_sample_dates(f) or not f.get("original_declaration") or not f.get("commission_agreement"):
                 return render_template("message.html", title="Artist Verification Details Missing",
-                    text="An artist account requires a phone number, city/state, 3 sample painting photo links with the date each painting was made, a progress photo, experience, art categories, the original work declaration, and agreement to the 20% ArtNestora commission.")
-            urls = [f.get(x,"").strip() for x in ["sample1","sample2","sample3","progress_photo"]]
-            if any(not (u.startswith("https://") or u.startswith("http://")) for u in urls):
-                return render_template("message.html", title="Photo Link Wrong",
-                    text="Please provide valid http/https image links for the sample and progress photos.")
+                    text="An artist account requires a phone number, city/state, 3 sample painting photos with the date each painting was made, a progress photo, experience, art categories, the original work declaration, and agreement to the 20% ArtNestora commission.")
+            for field, label in [("sample1","sample painting 1 photo"),("sample2","sample painting 2 photo"),
+                                 ("sample3","sample painting 3 photo"),
+                                 ("progress_photo","the progress photo")]:
+                samples[field], err = image_upload(field, label, required=True)
+                if err:
+                    return render_template("message.html", title="Photo Upload Problem", text=err)
         con = db()
         try:
             con.execute("""INSERT INTO users(name,email,password,role,status,phone,city_state,
@@ -424,11 +510,17 @@ def register():
                 verification_submitted) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (f["name"], f["email"].strip().lower(), f["password"], role, status,
                  f.get("phone",""), f.get("city_state",""), f.get("portfolio_url","").strip(),
-                 f.get("sample1",""), f.get("sample2",""), f.get("sample3",""),
+                 samples.get("sample1",""), samples.get("sample2",""), samples.get("sample3",""),
                  f.get("sample1_date",""), f.get("sample2_date",""), f.get("sample3_date",""),
-                 f.get("progress_photo",""), f.get("experience",""), f.get("art_categories",""),
+                 samples.get("progress_photo",""), f.get("experience",""), f.get("art_categories",""),
                  profile_photo,
-                 now() if role=="artist" else "")); con.commit()
+                 now() if role=="artist" else ""))
+            if role == "artist":
+                notify_admins(con,
+                    f"New artist verification: {f['name']} ({f['email'].strip().lower()}) is waiting for approval",
+                    "Open the Admin Dashboard to check the sample paintings and approve or reject this artist.",
+                    "/admin")
+            con.commit()
         except sqlite3.IntegrityError:
             con.close(); return render_template("message.html", title="Already Registered",
                 text="This email is already registered. Please log in, or use the artist verification update page.")
@@ -452,17 +544,28 @@ def artist_verification():
         if user["status"] == "approved":
             con.close(); return render_template("message.html", title="Already Approved",
                 text="Your artist account is already approved. Please log in.")
-        required = ["phone","city_state","sample1","sample2","sample3","sample1_date","sample2_date","sample3_date","progress_photo","experience","art_categories"]
+        required = ["phone","city_state","sample1_date","sample2_date","sample3_date","experience","art_categories"]
         if any(not f.get(x,"").strip() for x in required) or not valid_sample_dates(f) or not f.get("original_declaration"):
             con.close(); return render_template("message.html", title="Details Missing",
-                text="All verification details, the date each sample painting was made, and the original work declaration are required.")
+                text="All verification details, 3 sample painting photos with the date each was made, a progress photo, and the original work declaration are required.")
+        samples = {}
+        for field, label in [("sample1","sample painting 1 photo"),("sample2","sample painting 2 photo"),
+                             ("sample3","sample painting 3 photo"),
+                             ("progress_photo","the progress photo")]:
+            samples[field], err = image_upload(field, label, required=True)
+            if err:
+                con.close(); return render_template("message.html", title="Photo Upload Problem", text=err)
         con.execute("""UPDATE users SET status='pending',phone=?,city_state=?,portfolio_url=?,
             sample1=?,sample2=?,sample3=?,sample1_date=?,sample2_date=?,sample3_date=?,
             progress_photo=?,experience=?,art_categories=?,
             verification_submitted=? WHERE id=?""",
-            (f["phone"],f["city_state"],f.get("portfolio_url","").strip(),f["sample1"],f["sample2"],
-             f["sample3"],f["sample1_date"],f["sample2_date"],f["sample3_date"],
-             f["progress_photo"],f["experience"],f["art_categories"],now(),user["id"]))
+            (f["phone"],f["city_state"],f.get("portfolio_url","").strip(),samples["sample1"],samples["sample2"],
+             samples["sample3"],f["sample1_date"],f["sample2_date"],f["sample3_date"],
+             samples["progress_photo"],f["experience"],f["art_categories"],now(),user["id"]))
+        notify_admins(con,
+            f"New artist verification: {user['name']} ({user['email']}) is waiting for approval",
+            "This artist resubmitted verification proof. Open the Admin Dashboard to check and approve or reject.",
+            "/admin")
         con.commit(); con.close()
         return render_template("message.html", title="Verification Resubmitted",
             text="Your new proof has been sent to the admin. You will know the decision after it is checked.")
@@ -620,12 +723,15 @@ def add_painting():
     if session.get("role") not in ("artist","admin"): return redirect(url_for("login"))
     if request.method == "POST":
         price = int(request.form["price"]); mrp = int(request.form.get("mrp") or price)
+        image, err = image_upload("image", "the painting photo", max_dim=1400)
+        if err:
+            return render_template("message.html", title="Photo Upload Problem", text=err)
         con = db()
         cur = con.execute("""INSERT INTO paintings(name,artist,artist_email,price,mrp,description,
             category,image,size,medium,art_type,delivery_days,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (request.form["name"], session["user"], session["email"], price, max(mrp,price),
              request.form["description"], request.form["category"],
-             request.form["image"] or DEFAULT_IMAGE, request.form.get("size",""),
+             image or DEFAULT_IMAGE, request.form.get("size",""),
              request.form.get("medium",""), request.form.get("art_type","ready"),
              int(request.form.get("delivery_days") or 5), now()))
         con.commit(); pid = cur.lastrowid; con.close()
@@ -820,9 +926,12 @@ def return_request(order_id):
         if has_custom and reason not in ("damaged","wrong_item","not_as_described"):
             con.close(); return render_template("message.html", title="Custom Art Return Policy",
                 text="Custom/personalised art cannot be returned for a change of mind. Claims are allowed only for damaged, wrong, or not-as-described items.")
+        photo, err = image_upload("photo_url", "the damage photo")
+        if err:
+            con.close(); return render_template("message.html", title="Photo Upload Problem", text=err)
         con.execute("INSERT INTO returns(order_id,user_email,reason,details,photo_url,created) VALUES(?,?,?,?,?,?)",
             (order_id, session["email"], reason, request.form.get("details",""),
-             request.form.get("photo_url",""), now()))
+             photo or "", now()))
         con.commit(); con.close()
         return render_template("message.html", title="Return Request Sent",
             text="Your request has been sent to the admin and will be approved or rejected after checking. You can see the status in My Orders.")
@@ -943,10 +1052,15 @@ def profile():
             return render_template("message.html", title="Password Changed",
                 text="Your password has been changed. Please keep it safe.")
         name = request.form.get("name","").strip()
-        profile_photo = request.form.get("profile_photo","").strip()
-        if profile_photo and not (profile_photo.startswith("https://") or profile_photo.startswith("http://")):
-            con.close(); return render_template("message.html", title="Profile Photo Link Wrong",
-                text="Please provide a valid http/https image link for your profile photo, or leave it blank.")
+        uploaded, err = image_upload("profile_photo", "your profile photo", max_dim=512)
+        if err:
+            con.close(); return render_template("message.html", title="Profile Photo Problem", text=err)
+        if uploaded:
+            profile_photo = uploaded
+        else:  # no new photo chosen: keep the current one
+            row = con.execute("SELECT profile_photo FROM users WHERE email=?",
+                              (session["email"],)).fetchone()
+            profile_photo = (row["profile_photo"] or "") if row else ""
         if name:
             con.execute("UPDATE users SET name=?,phone=?,profile_photo=? WHERE email=?",
                         (name, request.form.get("phone","").strip(), profile_photo, session["email"]))

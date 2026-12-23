@@ -10,10 +10,10 @@
 {% if user.role in ['artist','admin'] %}<a class="btn white" href="/artist-earnings">My Earnings</a>{% endif %}
 </div>
 <h2>Edit Profile</h2>
-<form method="post">
+<form method="post" enctype="multipart/form-data">
 <label>Full Name<input name="name" value="{{ user.name }}" required></label>
 <label>Phone Number<input name="phone" value="{{ user.phone or '' }}"></label>
-<label>Profile Photo Link (Optional - you can skip)<input name="profile_photo" type="url" value="{{ user.profile_photo or '' }}" placeholder="https://..."></label>
+<label>Profile Photo (Optional - choose a photo to change it, or leave empty to keep the current one)<input name="profile_photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
 <button class="btn">Save Profile</button></form>
 <h2>Change Password</h2>
 <form method="post"><input type="hidden" name="action" value="password">

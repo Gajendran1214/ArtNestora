@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% block content %}<section class="panel" style="max-width:640px;margin:auto"><h1>Create Account</h1><p class="muted">Creating a new account is Sign Up. If you already have an account, <a href="/login">Sign In</a>.</p>
-<form method="post"><label>Name<input name="name" required></label>
+<form method="post" enctype="multipart/form-data"><label>Name<input name="name" required></label>
 <label>Email<input name="email" type="email" required></label>
 <label>Password<input name="password" type="password" required></label>
-<label>Profile photo link (Optional - you can skip)<input name="profile_photo" type="url" placeholder="https://..."></label>
+<label>Profile photo (Optional - you can skip)<input name="profile_photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
 <p><b>Select your account type</b></p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
 <label style="border:1px solid rgba(0,194,255,.45);border-radius:14px;padding:14px;cursor:pointer">
@@ -18,17 +18,17 @@
 <b>You set your own price.</b> ArtNestora does not fix the price of your art. Sell at the price you choose.<br>
 <b>ArtNestora commission is 20%</b> of your painting price. You receive 80%. Example: if you sell a painting for Rs.5,000, the commission is Rs.1,000 and you receive Rs.4,000. There is no commission on the delivery charge.
 </div>
-<p class="muted">These details are required for the admin to verify your original work. Sample photo links must be public image links.</p>
+<p class="muted">These details are required for the admin to verify your original work. Upload the photos directly from your phone or computer - no links needed.</p>
 <label>Mobile / WhatsApp number<input name="phone" placeholder="+91 ..."></label>
 <label>City, State, Country<input name="city_state" placeholder="Pudukkottai, Tamil Nadu, India"></label>
 <label>Portfolio / Instagram link (Optional - you can skip)<input name="portfolio_url" type="url" placeholder="https://instagram.com/..."></label>
-<label>Sample painting 1 photo link<input name="sample1" type="url" placeholder="https://..."></label>
+<label>Sample painting 1 photo<input name="sample1" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
 <label>Sample painting 1 date<input name="sample1_date" type="date"></label>
-<label>Sample painting 2 photo link<input name="sample2" type="url" placeholder="https://..."></label>
+<label>Sample painting 2 photo<input name="sample2" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
 <label>Sample painting 2 date<input name="sample2_date" type="date"></label>
-<label>Sample painting 3 photo link<input name="sample3" type="url" placeholder="https://..."></label>
+<label>Sample painting 3 photo<input name="sample3" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
 <label>Sample painting 3 date<input name="sample3_date" type="date"></label>
-<label>Progress photo link (work in progress, or the painting with your name and date)<input name="progress_photo" type="url" placeholder="https://..."></label>
+<label>Progress photo (work in progress, or the painting with your name and date)<input name="progress_photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
 <label>Experience<input name="experience" placeholder="Example: 3 years pencil portrait"></label>
 <label>Art categories<input name="art_categories" placeholder="Pencil, Portrait, Tanjore"></label>
 <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="original_declaration" value="yes" style="width:auto;margin-top:4px"> All these sample paintings are my original work. I will not copy or sell anyone else's art.</label>
