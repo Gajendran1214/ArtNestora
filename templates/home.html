@@ -6,29 +6,29 @@
 </section>
 
 <section class="banner-carousel" aria-label="Featured">
-<div class="banner-track" id="banner-track">
+<div class="banner-viewport"><div class="banner-track" id="banner-track">
 <article class="banner-slide banner-1">
 <div class="banner-copy"><div class="eyebrow">Handmade &bull; Original &bull; One of One</div>
-<h1>Original Art,<br><span class="grad-text">Live From the Artist</span></h1>
-<p>Discover unique paintings and handcrafted art directly from talented artists.</p>
-<a class="btn" href="/gallery">Explore Artwork</a> <a class="btn white" href="/live">Meet the Artists</a></div>
-<div class="banner-art" aria-hidden="true"><img class="banner-bird" src="/static/banner-bird.png" alt=""></div>
+<h1>Divine Art,<br><span class="grad-text">Live From the Artist</span></h1>
+<p>Discover sacred god paintings and handcrafted art directly from talented artists.</p>
+<a class="btn" href="/gallery?category=Religious+%2F+Spiritual+Art">Explore Divine Art</a> <a class="btn white" href="/live">Meet the Artists</a></div>
+<div class="banner-art"><img class="banner-img" src="/static/banner-god.jpg" alt="Divine god painting in gold Tanjore style"></div>
 </article>
 <article class="banner-slide banner-2">
-<div class="banner-copy"><div class="eyebrow">Made For You</div>
-<h1>Custom Portrait,<br><span class="grad-text">From Your Photo</span></h1>
-<p>Send your favourite photo and an artist will draw it by hand — pencil, colour, oil or digital, at the artist's own price.</p>
-<a class="btn" href="/gallery?category=Custom+Portrait">Order Custom Portrait</a> <a class="btn white" href="/gallery">Browse Gallery</a></div>
-<div class="banner-art banner-art-frame" aria-hidden="true"><img class="banner-bird" src="/static/banner-bird.png" alt=""></div>
+<div class="banner-copy"><div class="eyebrow">Heritage &bull; History &bull; Legacy</div>
+<h1>History on Canvas,<br><span class="grad-text">Temples &amp; Kingdoms</span></h1>
+<p>Ancient temples, royal palaces and stories of our past, painted by hand for your home.</p>
+<a class="btn" href="/gallery?category=Architecture+Art">Explore Heritage Art</a> <a class="btn white" href="/gallery">Browse Gallery</a></div>
+<div class="banner-art"><img class="banner-img" src="/static/banner-history.jpg" alt="Heritage painting of an ancient temple and palace"></div>
 </article>
 <article class="banner-slide banner-3">
-<div class="banner-copy"><div class="eyebrow">Live Sessions</div>
-<h1>Watch It Being Drawn,<br><span class="grad-text">Live</span></h1>
-<p>Join artist live sessions, ask questions while they paint, and buy the finished artwork directly from the artist.</p>
-<a class="btn" href="/live">Join Live Sessions</a> <a class="btn white" href="/register">Sell Your Art</a></div>
-<div class="banner-art banner-art-live" aria-hidden="true"><img class="banner-bird" src="/static/banner-bird.png" alt=""></div>
+<div class="banner-copy"><div class="eyebrow">Tamil Culture &bull; Tanjore &bull; Tradition</div>
+<h1>Tamil Culture,<br><span class="grad-text">In Golden Tanjore</span></h1>
+<p>Silk sarees, jasmine flowers and temple gold — the beauty of Tamil tradition in every painting.</p>
+<a class="btn" href="/gallery?category=Tanjore+Painting">Explore Tanjore Art</a> <a class="btn white" href="/register">Sell Your Art</a></div>
+<div class="banner-art"><img class="banner-img" src="/static/banner-tamil.jpg" alt="Tamil culture Tanjore painting of a woman in silk saree"></div>
 </article>
-</div>
+</div></div>
 <button class="banner-arrow banner-prev" type="button" aria-label="Previous banner">&#8249;</button>
 <button class="banner-arrow banner-next" type="button" aria-label="Next banner">&#8250;</button>
 <div class="banner-dots" id="banner-dots"></div>
@@ -37,7 +37,7 @@
 (function(){
   var track=document.getElementById("banner-track"),dotsBox=document.getElementById("banner-dots");
   if(!track||!dotsBox)return;
-  var slides=track.children.length,index=0,timer=null;
+  var slides=track.children.length,index=0,timer=null,startX=null;
   for(var i=0;i<slides;i++){var d=document.createElement("button");d.type="button";
     d.className="banner-dot";d.setAttribute("aria-label","Go to banner "+(i+1));
     (function(n){d.addEventListener("click",function(){go(n);restart();});})(i);
@@ -45,18 +45,20 @@
   var dots=dotsBox.children;
   function paint(){for(var i=0;i<slides;i++)dots[i].classList.toggle("active",i===index);}
   function go(n){index=(n+slides)%slides;
-    track.scrollTo({left:index*track.clientWidth,behavior:"smooth"});paint();}
+    track.style.transform="translateX(-"+(index*100)+"%)";paint();}
   function restart(){clearInterval(timer);
     if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
       timer=setInterval(function(){go(index+1);},4500);}
   document.querySelector(".banner-prev").addEventListener("click",function(){go(index-1);restart();});
   document.querySelector(".banner-next").addEventListener("click",function(){go(index+1);restart();});
-  track.addEventListener("scroll",function(){
-    var n=Math.round(track.scrollLeft/track.clientWidth);
-    if(n!==index&&n>=0&&n<slides){index=n;paint();}});
-  track.addEventListener("mouseenter",function(){clearInterval(timer);});
-  track.addEventListener("mouseleave",restart);
-  paint();restart();
+  track.addEventListener("touchstart",function(e){startX=e.touches[0].clientX;},{passive:true});
+  track.addEventListener("touchend",function(e){if(startX===null)return;
+    var dx=e.changedTouches[0].clientX-startX;startX=null;
+    if(Math.abs(dx)>40){go(index+(dx<0?1:-1));restart();}},{passive:true});
+  var box=track.closest(".banner-carousel");
+  box.addEventListener("mouseenter",function(){clearInterval(timer);});
+  box.addEventListener("mouseleave",restart);
+  go(0);restart();
 })();
 </script>
 

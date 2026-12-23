@@ -12,22 +12,33 @@
 <header class="topbar">
   <a class="logo" href="/" aria-label="ArtNestora home"><img class="logo-img" src="/static/logo.png" alt="ArtNestora - Where Art Lives"></a>
   <form class="search" action="/gallery" method="get">
-    <input name="q" class="search-suggest-input" autocomplete="off" {% if session.user %}data-suggest="1"{% endif %} placeholder="Search paintings, artists, art types..." value="{{ q|default('') }}">
+    <span class="search-icon" aria-hidden="true">&#128269;</span>
+    <input name="q" class="search-suggest-input" autocomplete="off" {% if session.user %}data-suggest="1"{% endif %} placeholder="Search for paintings, artists, styles, Tanjore, Watercolor..." value="{{ q|default('') }}">
     <button type="submit">Search</button>
   </form>
-  <nav class="topnav">
+  <nav class="topnav" aria-label="Account">
     {% if session.user %}
-      <span>Hi, {{ session.user }} ({{ session.role }})</span>
-      {% if session.role=='admin' %}<a href="/admin">Admin</a>{% endif %}
-      {% if session.role in ['artist','admin'] %}<a href="/add-painting">Sell Art</a><a href="/artist-earnings">My Earnings</a><a href="/live/create">Go Live</a>{% endif %}
-      <a href="/my-orders">My Orders</a><a href="/wishlist" aria-label="Wishlist">&#10084;{% if wishlist_count %} <b class="badge">{{ wishlist_count }}</b>{% endif %}</a><a href="/notifications" aria-label="Notifications">&#128276;{% if unread_notifications %} <b class="badge">{{ unread_notifications }}</b>{% endif %}</a><a href="/profile">Account</a><a href="/chat">Chat</a><a href="/logout">Logout</a>
+    <details class="account-menu"><summary class="nav-item"><span class="nav-icon">&#128100;</span><span class="nav-label">{{ session.user }} &#9662;</span></summary>
+      <div class="account-dropdown">
+        <a href="/profile">Account</a><a href="/my-orders">My Orders</a>
+        <a href="/notifications">Notifications{% if unread_notifications %} <b class="badge">{{ unread_notifications }}</b>{% endif %}</a>
+        <a href="/chat">Chat</a>
+        {% if session.role=='admin' %}<a href="/admin">Admin</a>{% endif %}
+        {% if session.role in ['artist','admin'] %}<a href="/add-painting">Sell Art</a><a href="/artist-earnings">My Earnings</a><a href="/live/create">Go Live</a>{% endif %}
+        <a href="/logout">Logout</a>
+      </div></details>
     {% else %}
-      <a class="login-btn" href="/login">Sign In</a><a href="/register">Create Account</a>
+    <a class="nav-item" href="/login"><span class="nav-icon">&#128100;</span><span class="nav-label">Login &#9662;</span></a>
     {% endif %}
-    <a href="/live">Live</a>
-    <a href="/cart">Cart{% if cart_count %} <b class="badge">{{ cart_count }}</b>{% endif %}</a>
+    <a class="nav-item" href="/wishlist"><span class="nav-icon">&#10084;{% if wishlist_count %}<b class="badge nav-badge">{{ wishlist_count }}</b>{% endif %}</span><span class="nav-label">Wishlist</span></a>
+    <a class="nav-item" href="/cart"><span class="nav-icon">&#128722;{% if cart_count %}<b class="badge nav-badge">{{ cart_count }}</b>{% endif %}</span><span class="nav-label">Cart</span></a>
   </nav>
 </header>
+<div class="menubar"><nav class="menu-links" aria-label="Browse">
+<a class="active" href="/gallery">All Art &#9662;</a><a href="/gallery">Paintings</a><a href="/live">Artists</a>
+<a href="/gallery">Home Decor</a><a href="/gallery?category=Custom+Portrait">Custom Art</a>
+<a href="/gallery">Limited Editions</a><a href="/gallery?category=Tanjore+Painting">Tanjore</a><a href="/gallery?category=Stone+Art">Sculptures</a>
+</nav><span class="menu-note">&#128666; Free Delivery on Orders Above &#8377;999</span></div>
 <div class="catstrip"><a href="/gallery">All Art</a>
 {% for c in categories %}<a href="/gallery?category={{ c|urlencode }}" title="{{ category_descriptions.get(c, '') }}">{{ c }}</a>{% endfor %}</div>
 <main>{% block content %}{% endblock %}</main>
