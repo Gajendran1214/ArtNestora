@@ -1,13 +1,63 @@
-{% extends "base.html" %}{% block content %}
-<section class="hero">
-<div class="eyebrow">Where Art Lives</div>
-<h1>Original Art, <span class="grad-text">Live From the Artist</span></h1>
-<p>From pencil art to Tanjore painting, every art type in one place. Watch artists draw live, chat with them, and order art made for you.</p>
-<a class="btn yellow" href="/gallery">Shop Art</a> <a class="btn white" href="/live">Watch Live Sessions</a>
-<div class="hero-feats"><span>All Art Types</span><span>Live Artist Sessions</span><span>Artists Set Their Own Price</span><span>Safe Payment</span></div>
+{% extends "base.html" %}{% block bodyclass %}home-page{% endblock %}{% block content %}
+<section class="cat-tiles" aria-label="Art categories">
+{% for c in categories %}<a class="cat-tile" href="/gallery?category={{ c|urlencode }}" title="{{ category_descriptions.get(c, '') }}">
+<span class="cat-tile-img"><img src="{{ category_images.get(c, '') }}" alt="{{ c }} sample" loading="lazy" onerror="this.remove()"></span>
+<span class="cat-tile-name">{{ c }}</span></a>{% endfor %}
 </section>
-<section class="panel"><h2>Shop by Art Type</h2><div class="chips">
-{% for c in categories %}<a class="chip" href="/gallery?category={{ c|urlencode }}" title="{{ category_descriptions.get(c, '') }}">{{ c }}</a>{% endfor %}</div></section>
+
+<section class="banner-carousel" aria-label="Featured">
+<div class="banner-track" id="banner-track">
+<article class="banner-slide banner-1">
+<div class="banner-copy"><div class="eyebrow">Where Art Lives</div>
+<h1>Original Art, <span class="grad-text">Live From the Artist</span></h1>
+<p>Every art type in one place. Watch artists draw live, chat with them, and order art made for you.</p>
+<a class="btn yellow" href="/gallery">Shop Art</a> <a class="btn white" href="/live">Watch Live Sessions</a>
+<div class="hero-feats"><span>All Art Types</span><span>Live Artist Sessions</span><span>Artists Set Their Own Price</span><span>Safe Payment</span></div></div>
+</article>
+<article class="banner-slide banner-2">
+<div class="banner-copy"><div class="eyebrow">Made For You</div>
+<h1>Custom Portrait, <span class="grad-text">From Your Photo</span></h1>
+<p>Send your favourite photo and an artist will draw it by hand — pencil, colour, oil or digital, at the artist's own price.</p>
+<a class="btn yellow" href="/gallery?category=Custom+Portrait">Order Custom Portrait</a> <a class="btn white" href="/gallery">Browse Gallery</a></div>
+</article>
+<article class="banner-slide banner-3">
+<div class="banner-copy"><div class="eyebrow">Live Sessions</div>
+<h1>Watch It Being Drawn, <span class="grad-text">Live</span></h1>
+<p>Join artist live sessions, ask questions while they paint, and buy the finished artwork directly from the artist.</p>
+<a class="btn yellow" href="/live">Join Live Sessions</a> <a class="btn white" href="/register">Sell Your Art</a></div>
+</article>
+</div>
+<button class="banner-arrow banner-prev" type="button" aria-label="Previous banner">&#8249;</button>
+<button class="banner-arrow banner-next" type="button" aria-label="Next banner">&#8250;</button>
+<div class="banner-dots" id="banner-dots"></div>
+</section>
+<script>
+(function(){
+  var track=document.getElementById("banner-track"),dotsBox=document.getElementById("banner-dots");
+  if(!track||!dotsBox)return;
+  var slides=track.children.length,index=0,timer=null;
+  for(var i=0;i<slides;i++){var d=document.createElement("button");d.type="button";
+    d.className="banner-dot";d.setAttribute("aria-label","Go to banner "+(i+1));
+    (function(n){d.addEventListener("click",function(){go(n);restart();});})(i);
+    dotsBox.appendChild(d);}
+  var dots=dotsBox.children;
+  function paint(){for(var i=0;i<slides;i++)dots[i].classList.toggle("active",i===index);}
+  function go(n){index=(n+slides)%slides;
+    track.scrollTo({left:index*track.clientWidth,behavior:"smooth"});paint();}
+  function restart(){clearInterval(timer);
+    if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      timer=setInterval(function(){go(index+1);},4500);}
+  document.querySelector(".banner-prev").addEventListener("click",function(){go(index-1);restart();});
+  document.querySelector(".banner-next").addEventListener("click",function(){go(index+1);restart();});
+  track.addEventListener("scroll",function(){
+    var n=Math.round(track.scrollLeft/track.clientWidth);
+    if(n!==index&&n>=0&&n<slides){index=n;paint();}});
+  track.addEventListener("mouseenter",function(){clearInterval(timer);});
+  track.addEventListener("mouseleave",restart);
+  paint();restart();
+})();
+</script>
+
 {% if sessions %}<section class="panel"><h2>Upcoming Live Sessions</h2>
 {% for s in sessions %}<div class="row"><b>{{ s.title }}</b> by {{ s.artist }} - {{ s.session_time }} <a class="btn small" href="/live/{{ s.id }}">Join</a></div>{% endfor %}</section>{% endif %}
 {% if recent %}<section class="panel"><h2>Recently Viewed</h2><div class="grid">

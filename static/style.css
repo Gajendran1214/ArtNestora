@@ -347,3 +347,63 @@ footer .footer-tag{font-size:11px;letter-spacing:4px;text-transform:uppercase;co
   .bottomnav a span{font-size:19px;line-height:1}
   .bottomnav a:hover{color:#fff}
 }
+
+/* ---------- Home: category image tiles + banner carousel ---------- */
+.home-page .catstrip{display:none}
+.cat-tiles{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 18px;margin-bottom:8px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cat-tiles::-webkit-scrollbar{display:none}
+.cat-tile{flex:0 0 104px;text-align:center;color:#d5e7ff}
+.cat-tile-img{display:block;width:104px;height:104px;border-radius:22px;overflow:hidden;
+  border:1px solid rgba(0,194,255,.30);
+  background:linear-gradient(140deg,#07245c,#0b4396 55%,#075e9e);
+  box-shadow:0 12px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.cat-tile-img img{width:100%;height:100%;object-fit:cover;display:block}
+.cat-tile:hover .cat-tile-img{transform:translateY(-4px);border-color:rgba(0,194,255,.75);
+  box-shadow:0 18px 38px rgba(0,0,0,.55),0 0 24px rgba(0,150,255,.35)}
+.cat-tile-name{display:block;margin-top:9px;font-size:12.5px;font-weight:600;line-height:1.35;
+  letter-spacing:.2px;color:#d5e7ff}
+.cat-tile:hover .cat-tile-name{color:#fff}
+.banner-carousel{position:relative;margin-bottom:24px}
+.banner-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:26px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.banner-track::-webkit-scrollbar{display:none}
+.banner-slide{position:relative;flex:0 0 100%;scroll-snap-align:start;overflow:hidden;
+  padding:58px 52px 64px;color:#fff;border:1px solid rgba(0,194,255,.30);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.16)}
+.banner-slide::before{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;z-index:1;opacity:.85;
+  background:linear-gradient(90deg,transparent,#fb7185,#fbbf24,#34d399,#00c2ff,#a78bfa,transparent)}
+.banner-slide::after{content:"";position:absolute;right:-90px;top:-120px;width:380px;height:380px;border-radius:50%;
+  border:1px solid rgba(143,212,255,.22);box-shadow:0 0 0 42px rgba(0,150,255,.045),0 0 0 92px rgba(0,150,255,.03)}
+.banner-1{background:radial-gradient(640px 340px at 92% -20%,rgba(0,194,255,.38),transparent 62%),
+  radial-gradient(520px 320px at -6% 110%,rgba(30,107,255,.30),transparent 60%),
+  linear-gradient(128deg,#030b1e 0%,#07245c 46%,#0b4396 76%,#075e9e 112%)}
+.banner-2{background:radial-gradient(640px 340px at 8% -20%,rgba(167,139,250,.34),transparent 62%),
+  radial-gradient(520px 320px at 100% 110%,rgba(0,194,255,.28),transparent 60%),
+  linear-gradient(128deg,#0a0618 0%,#1b1450 48%,#0b2f6e 82%,#075e9e 112%)}
+.banner-3{background:radial-gradient(640px 340px at 92% 110%,rgba(52,211,153,.26),transparent 62%),
+  radial-gradient(520px 320px at -6% -10%,rgba(0,194,255,.34),transparent 60%),
+  linear-gradient(128deg,#02141c 0%,#06304d 48%,#0b4396 82%,#0a6e8c 112%)}
+.banner-copy{position:relative;z-index:1}
+.banner-slide h1{font-size:46px;margin:0 0 16px;max-width:640px}
+.banner-slide p{color:#c9def8;max-width:600px;line-height:1.75;font-size:16.5px;margin:0 0 28px}
+.banner-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:42px;height:42px;
+  border-radius:50%;border:1px solid rgba(143,212,255,.45);background:rgba(5,12,26,.66);color:#fff;
+  font-size:26px;line-height:1;cursor:pointer;backdrop-filter:blur(8px)}
+.banner-arrow:hover{background:rgba(11,67,150,.85)}
+.banner-prev{left:14px}.banner-next{right:14px}
+.banner-dots{position:absolute;left:0;right:0;bottom:18px;z-index:3;display:flex;gap:8px;justify-content:center}
+.banner-dot{width:9px;height:9px;border-radius:999px;border:0;padding:0;cursor:pointer;
+  background:rgba(190,220,255,.38);transition:all .25s ease}
+.banner-dot.active{width:28px;background:linear-gradient(90deg,#1e6bff,#00c2ff);
+  box-shadow:0 0 14px rgba(0,194,255,.75)}
+@media(max-width:760px){
+  .cat-tile{flex-basis:82px}
+  .cat-tile-img{width:82px;height:82px;border-radius:18px}
+  .cat-tile-name{font-size:11.5px}
+  .banner-slide{padding:40px 26px 58px}
+  .banner-slide h1{font-size:32px}
+  .banner-slide p{font-size:15.5px}
+  .banner-arrow{display:none}
+}

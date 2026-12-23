@@ -86,6 +86,20 @@ CATEGORY_DESCRIPTIONS = {
 "Paint Art": "General paintings made with paint in any style.",
 }
 
+# One sample image per art type for the home-page category tiles.
+# Seeded picsum URLs are stable per category; the tile label/gradient
+# still shows if an image cannot load.
+def _category_slug(name):
+    slug = "".join(ch.lower() if ch.isalnum() else "-" for ch in name)
+    while "--" in slug:
+        slug = slug.replace("--", "-")
+    return slug.strip("-")
+
+CATEGORY_IMAGES = {
+    c: "https://picsum.photos/seed/artnestora-%s/400/300" % _category_slug(c)
+    for c in CATEGORIES
+}
+
 DEFAULT_IMAGE = "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800"
 ORDER_FLOW = ["Placed","Confirmed","Packed","Shipped","Delivered"]
 RETURN_WINDOW_DAYS = 7
@@ -238,6 +252,7 @@ def inject():
                              (session["email"],)).fetchone()["c"]
         con.close()
     return {"categories": CATEGORIES, "category_descriptions": CATEGORY_DESCRIPTIONS,
+            "category_images": CATEGORY_IMAGES,
             "cart_count": sum(cart.values()), "wishlist_count": wishlist_count,
             "wishlist_ids": wishlist_ids, "unread_notifications": unread}
 
