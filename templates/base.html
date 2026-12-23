@@ -30,7 +30,9 @@
 <div class="catstrip"><a href="/gallery">All Art</a>
 {% for c in categories %}<a href="/gallery?category={{ c|urlencode }}">{{ c }}</a>{% endfor %}</div>
 <main>{% block content %}{% endblock %}</main>
-<footer><div><b>ArtNestora</b> - Hand-drawn paintings, custom art, live artist sessions</div>
+<footer><img class="footer-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives">
+<div class="footer-tag">Where Art Lives</div>
+<div><b>ArtNestora</b> - Hand-drawn paintings, custom art, live artist sessions</div>
 <div><a href="/gallery">Gallery</a> | <a href="/live">Live Sessions</a> | <a href="/return-policy">Return Policy</a> | <a href="/my-orders">My Orders</a></div>
-<div>Safe payment via Razorpay / Cash on Delivery. Card details ArtNestora-la store aagaadhu.</div></footer>
+<div>Safe payment via Razorpay / Cash on Delivery. ArtNestora does not store your card details.</div></footer>
 </body></html>

@@ -13,5 +13,5 @@
 <button class="btn">Apply Filters</button></form></aside>
 <section class="panel grow"><h2>{{ cat or 'All Artworks' }} <span class="muted">({{ paintings|length }} items)</span></h2>
 {% if paintings %}<div class="grid">{% for p in paintings %}{% include "_card.html" %}{% endfor %}</div>
-{% else %}<p class="empty">Indha category-la innum art illa. Artist post pannadhum inga varum.</p>{% endif %}</section></div>
+{% else %}<p class="empty">No art in this category yet. It will appear here once an artist posts it.</p>{% endif %}</section></div>
 {% endblock %}

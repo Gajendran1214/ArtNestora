@@ -21,7 +21,7 @@ CATEGORIES = [
 DEFAULT_IMAGE = "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800"
 ORDER_FLOW = ["Placed","Confirmed","Packed","Shipped","Delivered"]
 RETURN_WINDOW_DAYS = 7
-COMMISSION_PERCENT = 20  # ArtNestora commission: painting price-la 20%, artist-ku 80%
+COMMISSION_PERCENT = 20  # ArtNestora commission: 20% of the painting price, 80% to the artist
 
 def db():
     con = sqlite3.connect(os.path.join(os.path.dirname(os.path.abspath(__file__)), "painting.db"))
@@ -99,7 +99,7 @@ def cart_items():
 
 @app.before_request
 def require_account_first():
-    # App open pannadhum account screen dhaan first varanum.
+    # The account screen must appear first when the app opens.
     public = {"login","register","artist_verification","return_policy","robots","sitemap","static","payment_verify"}
     if request.endpoint in public or session.get("user"):
         return None
@@ -161,13 +161,13 @@ def register():
         f = request.form
         if role == "artist":
             required = ["phone","city_state","sample1","sample2","sample3","progress_photo","experience","art_categories"]
-            if any(not f.get(x,"").strip() for x in required) or not f.get("original_declaration"):
+            if any(not f.get(x,"").strip() for x in required) or not f.get("original_declaration") or not f.get("commission_agreement"):
                 return render_template("message.html", title="Artist Verification Details Missing",
-                    text="Artist account-ku phone, city/state, 3 sample painting photo links, progress photo, experience, art categories, original work declaration ellame thevai da.")
+                    text="An artist account requires a phone number, city/state, 3 sample painting photo links, a progress photo, experience, art categories, the original work declaration, and agreement to the 20% ArtNestora commission.")
             urls = [f.get(x,"").strip() for x in ["sample1","sample2","sample3","progress_photo"]]
             if any(not (u.startswith("https://") or u.startswith("http://")) for u in urls):
                 return render_template("message.html", title="Photo Link Wrong",
-                    text="Sample/progress photo-ku correct http/https image link kodu da.")
+                    text="Please provide valid http/https image links for the sample and progress photos.")
         con = db()
         try:
             con.execute("""INSERT INTO users(name,email,password,role,status,phone,city_state,
@@ -180,11 +180,11 @@ def register():
                  now() if role=="artist" else "")); con.commit()
         except sqlite3.IntegrityError:
             con.close(); return render_template("message.html", title="Already Registered",
-                text="Indha email already registered da. Login pannu, illa artist verification update page use pannu.")
+                text="This email is already registered. Please log in, or use the artist verification update page.")
         con.close()
         if role == "artist":
             return render_template("message.html", title="Verification Pending",
-                text="Artist verification admin-ku poirukku da. Admin sample paintings, progress photo, portfolio ellam check panni approve pannadhum dhaan login panna mudiyum.")
+                text="Your artist verification has been sent to the admin. You can log in only after the admin checks your sample paintings, progress photo, and portfolio, and approves your account.")
         return redirect(url_for("login"))
     return render_template("register.html")
 
@@ -197,14 +197,14 @@ def artist_verification():
             (f["email"].strip().lower(), f["password"])).fetchone()
         if not user:
             con.close(); return render_template("message.html", title="Wrong Details",
-                text="Artist email/password correct-a kodu da.")
+                text="Please enter the correct artist email and password.")
         if user["status"] == "approved":
             con.close(); return render_template("message.html", title="Already Approved",
-                text="Ungal artist account already approved da. Login pannunga.")
+                text="Your artist account is already approved. Please log in.")
         required = ["phone","city_state","sample1","sample2","sample3","progress_photo","experience","art_categories"]
         if any(not f.get(x,"").strip() for x in required) or not f.get("original_declaration"):
             con.close(); return render_template("message.html", title="Details Missing",
-                text="Ellaa verification details-um original work declaration-um thevai da.")
+                text="All verification details and the original work declaration are required.")
         con.execute("""UPDATE users SET status='pending',phone=?,city_state=?,portfolio_url=?,
             sample1=?,sample2=?,sample3=?,progress_photo=?,experience=?,art_categories=?,
             verification_submitted=? WHERE id=?""",
@@ -212,7 +212,7 @@ def artist_verification():
              f["sample3"],f["progress_photo"],f["experience"],f["art_categories"],now(),user["id"]))
         con.commit(); con.close()
         return render_template("message.html", title="Verification Resubmitted",
-            text="Pudhu proof admin-ku poirukku da. Check pannadhum approve/reject theriyum.")
+            text="Your new proof has been sent to the admin. You will know the decision after it is checked.")
     return render_template("artist_verification.html")
 
 @app.route("/login", methods=["GET","POST"])
@@ -221,12 +221,12 @@ def login():
         con = db(); user = con.execute("SELECT * FROM users WHERE email=? AND password=?",
             (request.form["email"].strip().lower(), request.form["password"])).fetchone(); con.close()
         if not user:
-            return render_template("message.html", title="Wrong Details", text="Wrong email or password da.")
+            return render_template("message.html", title="Wrong Details", text="Wrong email or password.")
         if user["status"] != "approved":
             msgs = {
-              "pending": ("Waiting for Admin Approval", "Ungal artist verification innum admin check pannala. Konjam wait pannunga."),
-              "more_proof": ("More Proof Needed", "Admin-ku innum proof thevai da. Artist Verification page-la pudhu sample/progress photo submit pannunga."),
-              "rejected": ("Artist Account Rejected", "Ungal artist account approve aagala da. Correct original proof-oda verification page-la marupadiyum submit pannalaam.")}
+              "pending": ("Waiting for Admin Approval", "Your artist verification has not been checked by the admin yet. Please wait a little while."),
+              "more_proof": ("More Proof Needed", "The admin needs more proof. Please submit new sample and progress photos on the Artist Verification page."),
+              "rejected": ("Artist Account Rejected", "Your artist account was not approved. You can submit again on the verification page with correct original proof.")}
             title, text = msgs.get(user["status"], msgs["pending"])
             if user["admin_note"]: text += " Admin note: " + user["admin_note"]
             return render_template("message.html", title=title, text=text)
@@ -263,16 +263,16 @@ def admin():
 
 @app.route("/admin/create-admin", methods=["POST"])
 def admin_create_admin():
-    # Public registration-la admin option kedayaadhu. Existing admin mattum dhaan pudhu admin create panna mudiyum.
+    # There is no admin option in public registration. Only an existing admin can create a new admin.
     if session.get("role") != "admin": return redirect(url_for("login"))
     con = db()
     try:
         con.execute("INSERT INTO users(name,email,password,role,status,verified_at) VALUES(?,?,?,?,?,?)",
             (request.form["name"], request.form["email"].strip().lower(), request.form["password"],
              "admin", "approved", now())); con.commit()
-        msg = "Pudhu admin account create aachu da."
+        msg = "The new admin account has been created."
     except sqlite3.IntegrityError:
-        msg = "Indha email already registered da."
+        msg = "This email is already registered."
     con.close()
     return render_template("message.html", title="Admin Account", text=msg)
 
@@ -283,12 +283,12 @@ def admin_change_password():
     user = con.execute("SELECT * FROM users WHERE email=? AND password=?",
         (session["email"], request.form["current_password"])).fetchone()
     if not user:
-        con.close(); return render_template("message.html", title="Wrong Password", text="Current password correct-a kodu da.")
+        con.close(); return render_template("message.html", title="Wrong Password", text="Please enter your current password correctly.")
     if len(request.form["new_password"]) < 8:
-        con.close(); return render_template("message.html", title="Password Short", text="Pudhu password minimum 8 characters irukkanum da.")
+        con.close(); return render_template("message.html", title="Password Short", text="The new password must be at least 8 characters long.")
     con.execute("UPDATE users SET password=? WHERE id=?", (request.form["new_password"], user["id"]))
     con.commit(); con.close()
-    return render_template("message.html", title="Password Changed", text="Admin password maathiten da. Pudhu password safe-a vechuko.")
+    return render_template("message.html", title="Password Changed", text="Your admin password has been changed. Please keep your new password safe.")
 
 @app.route("/admin/artist/<int:user_id>/<decision>", methods=["POST"])
 def admin_artist_decision(user_id, decision):
@@ -413,7 +413,7 @@ def checkout():
         if not items: return redirect(url_for("cart"))
         f = request.form
         if len(f.get("pincode","")) != 6 or not f["pincode"].isdigit():
-            return render_template("message.html", title="Pincode Wrong", text="Correct 6-digit pincode kodu da.")
+            return render_template("message.html", title="Pincode Wrong", text="Please enter a correct 6-digit pincode.")
         method = f.get("payment","cod")
         code = "AN" + datetime.now().strftime("%y%m%d%H%M%S")
         con = db()
@@ -469,7 +469,7 @@ def payment_verify():
         return render_template("order_success.html", code=order["order_code"], total=order["total"], demo=False)
     con.close()
     return render_template("message.html", title="Payment Verification Failed",
-        text="Payment verify aagala da. Kaasu cut aayirundha support-ku order id-oda sollu, refund process pannuvom.")
+        text="Payment could not be verified. If money was charged, please contact support with your order ID and we will process a refund.")
 
 @app.route("/my-orders")
 def my_orders():
@@ -515,16 +515,16 @@ def return_request(order_id):
         reason = request.form["reason"]
         if not eligible:
             con.close(); return render_template("message.html", title="Return Not Eligible",
-                text=f"Return/claim delivery aana {RETURN_WINDOW_DAYS} days-kulla dhaan poda mudiyum da.")
+                text=f"Returns and claims can be made only within {RETURN_WINDOW_DAYS} days of delivery.")
         if has_custom and reason not in ("damaged","wrong_item","not_as_described"):
             con.close(); return render_template("message.html", title="Custom Art Return Policy",
-                text="Custom/personalised art-ku mind-change return kedayadhu da. Damaged, wrong item, illa sonna maadhiri illana mattum claim poda mudiyum.")
+                text="Custom/personalised art cannot be returned for a change of mind. Claims are allowed only for damaged, wrong, or not-as-described items.")
         con.execute("INSERT INTO returns(order_id,user_email,reason,details,photo_url,created) VALUES(?,?,?,?,?,?)",
             (order_id, session["email"], reason, request.form.get("details",""),
              request.form.get("photo_url",""), now()))
         con.commit(); con.close()
         return render_template("message.html", title="Return Request Sent",
-            text="Request admin-ku poirukku da. Check panni approve/reject pannuvanga. My Orders-la status paakalaam.")
+            text="Your request has been sent to the admin and will be approved or rejected after checking. You can see the status in My Orders.")
     con.close()
     return render_template("return_form.html", o=o, items=items, has_custom=has_custom, eligible=eligible)
 
@@ -540,7 +540,7 @@ def custom_order(painting_id):
              request.form.get("size",""), int(request.form.get("budget") or 0), now()))
         con.commit(); con.close()
         return render_template("message.html", title="Custom Request Sent",
-            text=f"{p['artist']} artist-ku un custom request poirukku da. Artist price confirm pannadhum dhaan order start aagum. Custom art-ku return policy paarunga.")
+            text=f"Your custom request has been sent to {p['artist']}. The order starts only after the artist confirms the price. Please see the return policy for custom art.")
     con.close(); return render_template("custom_order.html", p=p)
 
 # ---------- Live sessions + chat ----------

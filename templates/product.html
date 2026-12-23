@@ -8,17 +8,17 @@
 <table class="spec">
 <tr><td>Size</td><td>{{ p.size or '-' }}</td></tr>
 <tr><td>Medium</td><td>{{ p.medium or p.category }}</td></tr>
-<tr><td>Type</td><td>{{ 'Custom / personalised art (unga sollradhu pola draw pannuvaanga)' if p.art_type=='custom' else 'Ready-made art' }}</td></tr>
-<tr><td>Delivery</td><td>Estimated by {{ delivery_date }} - Rs.999 mela free delivery</td></tr>
-<tr><td>Returns</td><td>{% if p.art_type=='custom' %}Custom art: damaged / wrong item / sonna maadhiri illana mattum claim.{% else %}Delivery aana 7 days-kulla return request poda laam.{% endif %} <a href="/return-policy">Policy paarunga</a></td></tr></table>
+<tr><td>Type</td><td>{{ 'Custom / personalised art (drawn to your requirements)' if p.art_type=='custom' else 'Ready-made art' }}</td></tr>
+<tr><td>Delivery</td><td>Estimated by {{ delivery_date }} - free delivery on orders of Rs.999 and above</td></tr>
+<tr><td>Returns</td><td>{% if p.art_type=='custom' %}Custom art: claims only for damaged, wrong, or not-as-described items.{% else %}You can request a return within 7 days of delivery.{% endif %} <a href="/return-policy">View policy</a></td></tr></table>
 <div class="pincheck"><input id="pin" maxlength="6" placeholder="Enter delivery pincode">
 <button class="btn small" onclick="checkPin()">Check</button> <span id="pinmsg"></span></div>
 <form method="post" action="/cart/add/{{ p.id }}" class="buyrow">
 <label>Qty <input name="qty" type="number" value="1" min="1" style="width:60px"></label>
 <button class="btn yellow" type="submit">Add to Cart</button>
 <button class="btn orange" type="submit" name="buy_now" value="1">Buy Now</button></form>
-<a class="btn white" href="/custom-order/{{ p.id }}">Indha artist kitta custom art order pannu</a>
-<p class="muted">Safe payment: Razorpay (UPI/Card/Net Banking) illa Cash on Delivery. Card details ArtNestora store pannaadhu.</p>
+<a class="btn white" href="/custom-order/{{ p.id }}">Order custom art from this artist</a>
+<p class="muted">Safe payment: Razorpay (UPI/Card/Net Banking) or Cash on Delivery. ArtNestora does not store your card details.</p>
 </div></div>
 {% if related %}<section class="panel"><h2>Similar Art</h2><div class="grid">{% for p in related %}{% include "_card.html" %}{% endfor %}</div></section>{% endif %}
 <script>function checkPin(){fetch('/pincode-check?pincode='+document.getElementById('pin').value).then(r=>r.json()).then(d=>document.getElementById('pinmsg').textContent=d.message);}</script>

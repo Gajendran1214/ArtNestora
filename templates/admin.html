@@ -17,18 +17,18 @@
 <form method="post" action="/admin/artist/{{ u.id }}/approve" style="margin-top:8px">
 <input name="admin_note" placeholder="Admin note (optional)" value="{{ u.admin_note or '' }}">
 <button class="btn small">Approve Artist</button>
-<button class="btn small" formaction="/admin/artist/{{ u.id }}/more-proof">More Proof Venom</button>
+<button class="btn small" formaction="/admin/artist/{{ u.id }}/more-proof">Request More Proof</button>
 <button class="btn small danger" formaction="/admin/artist/{{ u.id }}/reject">Reject</button>
 </form></div>
-{% else %}<p class="muted">Pending artist yaarum illa.</p>{% endfor %}
+{% else %}<p class="muted">No artists are pending verification.</p>{% endfor %}
 <h2>Commission & Artist Payouts ({{ commission_percent }}%)</h2>
 <div class="row" style="display:block"><b>ArtNestora commission total:</b> Rs.{{ commission_total }}<br>
 <b>Artist payout pending (delivered orders):</b> Rs.{{ payout_pending }}<br>
-<span class="muted">Painting price-la {{ commission_percent }}% ArtNestora-ku, 80% artist-ku. Delivery charge-la commission illa. Order Delivered aana apram dhaan payout Paid-nu mark pannanum.</span></div>
+<span class="muted">{{ commission_percent }}% of the painting price goes to ArtNestora and 80% to the artist. There is no commission on the delivery charge. Mark a payout as Paid only after the order is Delivered.</span></div>
 {% for x in payouts %}<div class="row" style="display:block"><b>{{ x.order_code }}</b> - {{ x.painting_name }} by {{ x.artist }} ({{ x.artist_email }})<br>
-Sale Rs.{{ x.price * x.qty }} | Commission Rs.{{ x.commission_amount }} | Artist-ku Rs.{{ x.artist_amount }} | Order: {{ x.order_status }} | Payout: <b>{{ x.payout_status }}</b>
+Sale Rs.{{ x.price * x.qty }} | Commission Rs.{{ x.commission_amount }} | Artist receives Rs.{{ x.artist_amount }} | Order: {{ x.order_status }} | Payout: <b>{{ x.payout_status }}</b>
 {% if x.order_status=='Delivered' and x.payout_status=='Pending' %}<form method="post" action="/admin/payout/{{ x.id }}/paid" style="display:inline"><button class="btn small">Payout Paid</button></form>{% endif %}
-</div>{% else %}<p class="muted">Innum sales illa da.</p>{% endfor %}
+</div>{% else %}<p class="muted">No sales yet.</p>{% endfor %}
 <h2>Orders ({{ orders|length }})</h2>
 <table class="list"><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Change</th></tr>
 {% for o in orders %}<tr><td>{{ o.order_code }}</td><td>{{ o.name }}<br><span class="muted">{{ o.city }} {{ o.pincode }} - {{ o.phone }}</span></td>
@@ -41,15 +41,15 @@ Sale Rs.{{ x.price * x.qty }} | Commission Rs.{{ x.commission_amount }} | Artist
 {% if r.photo_url %}<a href="{{ r.photo_url }}" target="_blank" rel="noopener">Photo</a>{% endif %} - <b>{{ r.status }}</b>
 <a class="btn small" href="/admin/return/{{ r.id }}/approve">Approve</a>
 <a class="btn small danger" href="/admin/return/{{ r.id }}/reject">Reject</a></div>
-{% else %}<p class="muted">Return request illa.</p>{% endfor %}
+{% else %}<p class="muted">No return requests.</p>{% endfor %}
 <h2>Custom Requests ({{ custom|length }})</h2>
 {% for c in custom %}<div class="row">{{ c.user_email }} to {{ c.artist }}: {{ c.details }} ({{ c.size }}, Rs.{{ c.budget }}) - {{ c.status }}</div>
-{% else %}<p class="muted">Custom request illa.</p>{% endfor %}
+{% else %}<p class="muted">No custom requests.</p>{% endfor %}
 <h2>Paintings ({{ paintings|length }})</h2>
 {% for p in paintings %}<div class="row"><a href="/product/{{ p.id }}">{{ p.name }}</a> - {{ p.category }} - Rs.{{ p.price }} by {{ p.artist }}</div>{% endfor %}
 <h2>Admin Account Settings</h2>
 <div class="row" style="display:block"><b>Create Another Admin</b>
-<p class="muted">Public Create Account-la admin option illa da. Existing admin mattum dhaan pudhu admin create panna mudiyum.</p>
+<p class="muted">There is no admin option on the public Create Account page. Only an existing admin can create a new admin.</p>
 <form method="post" action="/admin/create-admin">
 <label>Admin name<input name="name" required></label>
 <label>Admin email<input name="email" type="email" required></label>

@@ -11,5 +11,5 @@ Total: <b>Rs.{{ o.total }}</b> (Delivery Rs.{{ o.delivery_charge }}) - {{ o.paym
 <form method="post" action="/order/cancel/{{ o.id }}" style="display:inline"><button class="btn small danger">Cancel Order</button></form>{% endif %}
 {% if o.status=='Delivered' %}<a class="btn small" href="/return/{{ o.id }}">Return / Damage Claim</a>{% endif %}
 {% if row['return'] %}<div>Return request: <b>{{ row['return'].status }}</b> ({{ row['return'].reason }})</div>{% endif %}
-</div>{% endfor %}{% else %}<p class="empty">Innum order pannala. <a href="/gallery">Art paarunga</a></p>{% endif %}
+</div>{% endfor %}{% else %}<p class="empty">You have not placed any orders yet. <a href="/gallery">Browse art</a></p>{% endif %}
 </section>{% endblock %}

@@ -4,7 +4,7 @@
 <td>Rs.{{ it.p.price }}</td><td>{{ it.qty }}</td><td>Rs.{{ it.line }}</td>
 <td><a href="/cart/remove/{{ it.p.id }}">Remove</a></td></tr>{% endfor %}</table>
 <div class="summary"><div>Subtotal: Rs.{{ subtotal }}</div>
-<div>Delivery: {{ 'FREE' if delivery==0 else 'Rs.'~delivery }} (Rs.999 mela free)</div>
+<div>Delivery: {{ 'FREE' if delivery==0 else 'Rs.'~delivery }} (free on orders of Rs.999 and above)</div>
 <div class="price">Total: Rs.{{ total }}</div></div>
 <a class="btn orange" href="/checkout">Place Order</a>
-{% else %}<p class="empty">Cart empty. <a href="/gallery">Art paarunga</a></p>{% endif %}</section>{% endblock %}
+{% else %}<p class="empty">Your cart is empty. <a href="/gallery">Browse art</a></p>{% endif %}</section>{% endblock %}

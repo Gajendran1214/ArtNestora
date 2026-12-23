@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% block content %}<section class="panel"><h1>My Earnings</h1>
-<p class="muted">ArtNestora commission {{ commission_percent }}% da. Painting price-la 80% unakku. Delivery charge-la commission illa. Order Delivered aana apram payout pending-la varum.</p>
+<p class="muted">ArtNestora commission is {{ commission_percent }}%. You receive 80% of the painting price. There is no commission on the delivery charge. Your payout becomes pending after the order is Delivered.</p>
 <div class="row" style="display:block"><b>Total sales:</b> Rs.{{ totals.sales }}<br>
 <b>ArtNestora commission:</b> Rs.{{ totals.commission }}<br>
-<b>Unakku total:</b> Rs.{{ totals.artist }}<br>
+<b>Your total:</b> Rs.{{ totals.artist }}<br>
 <b>Payout pending:</b> Rs.{{ totals.pending }} | <b>Payout paid:</b> Rs.{{ totals.paid }}</div>
 {% for r in rows %}<div class="row" style="display:block"><b>{{ r.order_code }}</b> - {{ r.painting_name }}<br>
-Sale Rs.{{ r.price * r.qty }} | Commission Rs.{{ r.commission_amount }} | Unakku Rs.{{ r.artist_amount }}<br>
+Sale Rs.{{ r.price * r.qty }} | Commission Rs.{{ r.commission_amount }} | You receive Rs.{{ r.artist_amount }}<br>
 <span class="muted">Order: {{ r.order_status }} | Payout: {{ r.payout_status }} | {{ r.created }}</span></div>
-{% else %}<p class="muted">Innum sales illa da. Painting post panna sales vandha earnings inga theriyum.</p>{% endfor %}
+{% else %}<p class="muted">No sales yet. Post your paintings, and your earnings will appear here once you make a sale.</p>{% endfor %}
 </section>{% endblock %}

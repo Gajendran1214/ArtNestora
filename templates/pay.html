@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block content %}<section class="panel" style="text-align:center">
 <h1>Safe Payment - Razorpay</h1><p>Order {{ order_code }} - Rs.{{ total }}</p>
 <button id="paybtn" class="btn orange">Pay Rs.{{ total }}</button>
-<p class="muted">Payment Razorpay secure window-la nadakkum. Card details ArtNestora-ku varadhu.</p></section>
+<p class="muted">Payment happens in Razorpay's secure window. Your card details never reach ArtNestora.</p></section>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 var options={key:"{{ key_id }}",amount:{{ total*100 }},currency:"INR",name:"ArtNestora",

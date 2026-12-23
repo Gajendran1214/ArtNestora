@@ -9,12 +9,12 @@
 <label>State<input name="state" required></label>
 <label>Pincode<input name="pincode" maxlength="6" required></label>
 <label>Landmark (optional)<input name="landmark"></label>
-<label>Delivery Instructions (optional)<input name="instructions" placeholder="Example: Evening delivery pannunga"></label>
+<label>Delivery Instructions (optional)<input name="instructions" placeholder="Example: Please deliver in the evening"></label>
 <h3>Payment Method</h3>
 <label><input type="radio" name="payment" value="online" style="width:auto" checked>
-Online Payment - UPI / Card / Net Banking (Razorpay safe payment){% if not razorpay_ready %} <b>[Ippo DEMO mode - real kaasu cut aagaadhu]</b>{% endif %}</label>
+Online Payment - UPI / Card / Net Banking (Razorpay safe payment){% if not razorpay_ready %} <b>[Currently in DEMO mode - no real money will be charged]</b>{% endif %}</label>
 <label><input type="radio" name="payment" value="cod" style="width:auto"> Cash on Delivery (COD)</label>
-<p class="muted">Card details ArtNestora kekkaadhu, store-um pannaadhu. Online payment Razorpay secure page-la dhaan nadakkum.</p>
+<p class="muted">ArtNestora never asks for or stores your card details. Online payments happen only on Razorpay's secure page.</p>
 <button class="btn orange">Confirm Order</button></form></section>
 <aside class="filters" style="width:300px"><h3>Order Summary</h3>
 {% for it in items %}<div class="row">{{ it.p.name }} x {{ it.qty }} - Rs.{{ it.line }}</div>{% endfor %}
