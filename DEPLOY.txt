@@ -27,3 +27,14 @@ IMPORTANT NOTES:
 - Build command: pip install -r requirements.txt
   Start command: gunicorn website:app
   (already set aayirukku, maatha thevai illa)
+
+ADMIN PASSWORD (IMPORTANT):
+- The database file resets on every deploy, so an admin password changed
+  inside the app is lost after redeploying.
+- To keep the admin password permanent, set it in Render:
+  Render Dashboard > ArtNestora service > Environment > Add Environment Variable
+  Key: ADMIN_PASSWORD   Value: your own strong admin password
+  Optional Key: ADMIN_EMAIL   Value: your admin login email
+  (If ADMIN_EMAIL is not set, the admin email stays admin@painting.com.)
+- After saving, Render redeploys and the admin login will use that password
+  on every deploy. Keep the password private; do not put it in GitHub files.

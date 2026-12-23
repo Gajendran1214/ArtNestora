@@ -191,7 +191,22 @@ def init_db():
             con.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS {idx} ON {table}({col})")
         except sqlite3.IntegrityError:
             pass  # legacy duplicates: keep the app running rather than crash on boot
-    if not con.execute("SELECT * FROM users WHERE email='admin@painting.com'").fetchone():
+    # Admin account. The SQLite file in the repo is reset on every Render
+    # deploy, so a password changed in the app is lost on redeploy. Setting
+    # ADMIN_PASSWORD (and optionally ADMIN_EMAIL) in the Render Environment
+    # makes the admin login permanent: on every boot the admin user is
+    # ensured with exactly that password. Never log the password.
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@painting.com").strip().lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "")
+    if admin_password:
+        row = con.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone()
+        if row:
+            con.execute("UPDATE users SET password=?, role='admin', status='approved'"
+                        " WHERE id=?", (admin_password, row[0]))
+        else:
+            con.execute("INSERT INTO users(name,email,password,role,status) VALUES(?,?,?,?,?)",
+                        ("Admin", admin_email, admin_password, "admin", "approved"))
+    elif not con.execute("SELECT * FROM users WHERE email='admin@painting.com'").fetchone():
         con.execute("INSERT INTO users(name,email,password,role,status) VALUES(?,?,?,?,?)",
                     ("Admin","admin@painting.com","admin123","admin","approved"))
     con.commit(); con.close()
