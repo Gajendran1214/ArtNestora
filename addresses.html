@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>Address Book</h1>
+{% if addresses %}{% for a in addresses %}
+<div class="row" style="display:block"><b>{{ a.name }}</b> - {{ a.phone }}<br>
+{{ a.address }}, {{ a.city }}, {{ a.state }} - {{ a.pincode }}
+{% if a.landmark %}<br><span class="muted">Landmark: {{ a.landmark }}</span>{% endif %}
+<form method="post" action="/addresses/delete/{{ a.id }}" style="display:inline">
+<button class="btn small danger">Delete</button></form></div>{% endfor %}
+{% else %}<p class="muted">No saved addresses yet. Add one below and choose it at checkout.</p>{% endif %}
+<h2>Add New Address</h2>
+<form method="post">
+<label>Full Name<input name="name" required></label>
+<label>Phone Number<input name="phone" required></label>
+<label>Full Address (House no, Street, Area)<textarea name="address" rows="3" required></textarea></label>
+<label>City<input name="city" required></label>
+<label>State<input name="state" required></label>
+<label>Pincode<input name="pincode" maxlength="6" required></label>
+<label>Landmark (optional)<input name="landmark"></label>
+<button class="btn">Save Address</button></form>
+</section>{% endblock %}

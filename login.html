@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<div class="auth-wrap"><section class="auth-card">
+<span class="auth-logo-box"><img class="auth-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives"></span>
+<div class="eyebrow">Where Art Lives</div>
+<h1>Welcome to <span class="grad-text">ArtNestora</span></h1>
+<p class="muted">Original paintings, custom art and live artist sessions.<br>
+If you already have an account, <b>Sign In</b>. If you are a new user, <b>Create Account</b>.</p>
+<form method="post"><label>Email<input name="email" type="email" placeholder="you@example.com" required></label>
+<label>Password<input name="password" type="password" placeholder="Your password" required></label>
+<button class="btn">Sign In</button></form>
+<div class="auth-divider">New to ArtNestora</div>
+<a class="btn white" href="/register">Create New Account</a>
+<p class="auth-note">Artist accounts open only after admin verification.</p>
+</section></div>{% endblock %}

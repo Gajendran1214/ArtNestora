@@ -104,6 +104,8 @@ DEFAULT_IMAGE = "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=
 ORDER_FLOW = ["Placed","Confirmed","Packed","Shipped","Delivered"]
 RETURN_WINDOW_DAYS = 7
 COMMISSION_PERCENT = 20  # ArtNestora commission: 20% of the painting price, 80% to the artist
+FREE_DELIVERY_THRESHOLD = 5999  # Free delivery on orders of Rs.5,999 and above
+DELIVERY_CHARGE = 79
 
 def db():
     con = sqlite3.connect(os.path.join(os.path.dirname(os.path.abspath(__file__)), "painting.db"))
@@ -120,6 +122,8 @@ SCHEMA = {
   "users": [("name","TEXT"),("email","TEXT UNIQUE"),("password","TEXT"),("role","TEXT"),
     ("status","TEXT"),("phone","TEXT"),("city_state","TEXT"),("portfolio_url","TEXT"),
     ("sample1","TEXT"),("sample2","TEXT"),("sample3","TEXT"),("progress_photo","TEXT"),
+    ("sample1_date","TEXT"),("sample2_date","TEXT"),("sample3_date","TEXT"),
+    ("profile_photo","TEXT"),
     ("experience","TEXT"),("art_categories","TEXT"),("admin_note","TEXT"),
     ("verification_submitted","TEXT"),("verified_at","TEXT")],
   "paintings": [("name","TEXT"),("artist","TEXT"),("artist_email","TEXT"),("price","INTEGER"),
@@ -242,9 +246,12 @@ def notify_admins(con, title, body="", link="/admin"):
 @app.context_processor
 def inject():
     cart = session.get("cart", {})
-    wishlist_count = unread = 0; wishlist_ids = set()
+    wishlist_count = unread = 0; wishlist_ids = set(); profile_photo = ""
     if session.get("email"):
         con = db()
+        me = con.execute("SELECT profile_photo FROM users WHERE email=?",
+                         (session["email"],)).fetchone()
+        profile_photo = (me["profile_photo"] or "") if me else ""
         rows = con.execute("SELECT painting_id FROM wishlist WHERE user_email=?",
                            (session["email"],)).fetchall()
         wishlist_ids = {r["painting_id"] for r in rows}; wishlist_count = len(rows)
@@ -254,7 +261,8 @@ def inject():
     return {"categories": CATEGORIES, "category_descriptions": CATEGORY_DESCRIPTIONS,
             "category_images": CATEGORY_IMAGES,
             "cart_count": sum(cart.values()), "wishlist_count": wishlist_count,
-            "wishlist_ids": wishlist_ids, "unread_notifications": unread}
+            "wishlist_ids": wishlist_ids, "unread_notifications": unread,
+            "current_profile_photo": profile_photo}
 
 def cart_items():
     con = db(); items = []; subtotal = 0
@@ -264,7 +272,7 @@ def cart_items():
             items.append({"p": p, "qty": qty, "line": p["price"] * qty})
             subtotal += p["price"] * qty
     con.close()
-    delivery = 0 if subtotal == 0 or subtotal >= 999 else 79
+    delivery = 0 if subtotal == 0 or subtotal >= FREE_DELIVERY_THRESHOLD else DELIVERY_CHARGE
     return items, subtotal, delivery, subtotal + delivery
 
 @app.before_request
@@ -294,9 +302,16 @@ def gallery():
     cat = request.args.get("category",""); q = request.args.get("q","")
     sort = request.args.get("sort","new"); max_price = request.args.get("max_price","")
     min_price = request.args.get("min_price",""); art_type = request.args.get("art_type","")
-    sql = PAINTING_SELECT + (" WHERE p.category LIKE ? AND (p.name LIKE ? OR p.artist LIKE ?"
-                             " OR p.category LIKE ?)")
-    args = ["%"+cat+"%","%"+q+"%","%"+q+"%","%"+q+"%"]
+    # Category clicks show every painting in that exact category; the only
+    # search box is the header search (q), there is no gallery search/filter UI.
+    if cat in CATEGORIES:
+        sql = PAINTING_SELECT + (" WHERE p.category=? AND (p.name LIKE ? OR p.artist LIKE ?"
+                                 " OR p.category LIKE ?)")
+        args = [cat,"%"+q+"%","%"+q+"%","%"+q+"%"]
+    else:
+        sql = PAINTING_SELECT + (" WHERE p.category LIKE ? AND (p.name LIKE ? OR p.artist LIKE ?"
+                                 " OR p.category LIKE ?)")
+        args = ["%"+cat+"%","%"+q+"%","%"+q+"%","%"+q+"%"]
     if min_price.isdigit():
         sql += " AND p.price>=?"; args.append(int(min_price))
     if max_price.isdigit():
@@ -374,17 +389,29 @@ def search_suggestions():
     return jsonify(categories=cat_results, paintings=painting_results)
 
 # ---------- Auth ----------
+def valid_sample_dates(f):
+    for x in ("sample1_date","sample2_date","sample3_date"):
+        try:
+            datetime.strptime(f.get(x,"").strip(), "%Y-%m-%d")
+        except ValueError:
+            return False
+    return True
+
 @app.route("/register", methods=["GET","POST"])
 def register():
     if request.method == "POST":
         role = request.form["role"]
         status = "pending" if role == "artist" else "approved"
         f = request.form
+        profile_photo = f.get("profile_photo","").strip()
+        if profile_photo and not (profile_photo.startswith("https://") or profile_photo.startswith("http://")):
+            return render_template("message.html", title="Profile Photo Link Wrong",
+                text="Please provide a valid http/https image link for your profile photo, or leave it blank.")
         if role == "artist":
-            required = ["phone","city_state","sample1","sample2","sample3","progress_photo","experience","art_categories"]
-            if any(not f.get(x,"").strip() for x in required) or not f.get("original_declaration") or not f.get("commission_agreement"):
+            required = ["phone","city_state","sample1","sample2","sample3","sample1_date","sample2_date","sample3_date","progress_photo","experience","art_categories"]
+            if any(not f.get(x,"").strip() for x in required) or not valid_sample_dates(f) or not f.get("original_declaration") or not f.get("commission_agreement"):
                 return render_template("message.html", title="Artist Verification Details Missing",
-                    text="An artist account requires a phone number, city/state, 3 sample painting photo links, a progress photo, experience, art categories, the original work declaration, and agreement to the 20% ArtNestora commission.")
+                    text="An artist account requires a phone number, city/state, 3 sample painting photo links with the date each painting was made, a progress photo, experience, art categories, the original work declaration, and agreement to the 20% ArtNestora commission.")
             urls = [f.get(x,"").strip() for x in ["sample1","sample2","sample3","progress_photo"]]
             if any(not (u.startswith("https://") or u.startswith("http://")) for u in urls):
                 return render_template("message.html", title="Photo Link Wrong",
@@ -392,12 +419,15 @@ def register():
         con = db()
         try:
             con.execute("""INSERT INTO users(name,email,password,role,status,phone,city_state,
-                portfolio_url,sample1,sample2,sample3,progress_photo,experience,art_categories,
-                verification_submitted) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                portfolio_url,sample1,sample2,sample3,sample1_date,sample2_date,sample3_date,
+                progress_photo,experience,art_categories,profile_photo,
+                verification_submitted) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (f["name"], f["email"].strip().lower(), f["password"], role, status,
-                 f.get("phone",""), f.get("city_state",""), f.get("portfolio_url",""),
+                 f.get("phone",""), f.get("city_state",""), f.get("portfolio_url","").strip(),
                  f.get("sample1",""), f.get("sample2",""), f.get("sample3",""),
+                 f.get("sample1_date",""), f.get("sample2_date",""), f.get("sample3_date",""),
                  f.get("progress_photo",""), f.get("experience",""), f.get("art_categories",""),
+                 profile_photo,
                  now() if role=="artist" else "")); con.commit()
         except sqlite3.IntegrityError:
             con.close(); return render_template("message.html", title="Already Registered",
@@ -422,15 +452,17 @@ def artist_verification():
         if user["status"] == "approved":
             con.close(); return render_template("message.html", title="Already Approved",
                 text="Your artist account is already approved. Please log in.")
-        required = ["phone","city_state","sample1","sample2","sample3","progress_photo","experience","art_categories"]
-        if any(not f.get(x,"").strip() for x in required) or not f.get("original_declaration"):
+        required = ["phone","city_state","sample1","sample2","sample3","sample1_date","sample2_date","sample3_date","progress_photo","experience","art_categories"]
+        if any(not f.get(x,"").strip() for x in required) or not valid_sample_dates(f) or not f.get("original_declaration"):
             con.close(); return render_template("message.html", title="Details Missing",
-                text="All verification details and the original work declaration are required.")
+                text="All verification details, the date each sample painting was made, and the original work declaration are required.")
         con.execute("""UPDATE users SET status='pending',phone=?,city_state=?,portfolio_url=?,
-            sample1=?,sample2=?,sample3=?,progress_photo=?,experience=?,art_categories=?,
+            sample1=?,sample2=?,sample3=?,sample1_date=?,sample2_date=?,sample3_date=?,
+            progress_photo=?,experience=?,art_categories=?,
             verification_submitted=? WHERE id=?""",
-            (f["phone"],f["city_state"],f.get("portfolio_url",""),f["sample1"],f["sample2"],
-             f["sample3"],f["progress_photo"],f["experience"],f["art_categories"],now(),user["id"]))
+            (f["phone"],f["city_state"],f.get("portfolio_url","").strip(),f["sample1"],f["sample2"],
+             f["sample3"],f["sample1_date"],f["sample2_date"],f["sample3_date"],
+             f["progress_photo"],f["experience"],f["art_categories"],now(),user["id"]))
         con.commit(); con.close()
         return render_template("message.html", title="Verification Resubmitted",
             text="Your new proof has been sent to the admin. You will know the decision after it is checked.")
@@ -911,9 +943,13 @@ def profile():
             return render_template("message.html", title="Password Changed",
                 text="Your password has been changed. Please keep it safe.")
         name = request.form.get("name","").strip()
+        profile_photo = request.form.get("profile_photo","").strip()
+        if profile_photo and not (profile_photo.startswith("https://") or profile_photo.startswith("http://")):
+            con.close(); return render_template("message.html", title="Profile Photo Link Wrong",
+                text="Please provide a valid http/https image link for your profile photo, or leave it blank.")
         if name:
-            con.execute("UPDATE users SET name=?,phone=? WHERE email=?",
-                        (name, request.form.get("phone","").strip(), session["email"]))
+            con.execute("UPDATE users SET name=?,phone=?,profile_photo=? WHERE email=?",
+                        (name, request.form.get("phone","").strip(), profile_photo, session["email"]))
             con.commit(); session["user"] = name
         con.close(); return redirect(url_for("profile"))
     user = con.execute("SELECT * FROM users WHERE email=?", (session["email"],)).fetchone()

@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% block content %}<div class="layout">
+<section class="panel grow"><h1>Delivery Details</h1>
+{% if saved_addresses %}<label>Use a Saved Address<select id="saved-address">
+<option value="">Choose a saved address</option>
+{% for a in saved_addresses %}<option value="{{ a.id }}" data-name="{{ a.name }}" data-phone="{{ a.phone }}"
+data-address="{{ a.address }}" data-city="{{ a.city }}" data-state="{{ a.state }}"
+data-pincode="{{ a.pincode }}" data-landmark="{{ a.landmark or '' }}">{{ a.name }} - {{ a.city }} {{ a.pincode }}</option>{% endfor %}
+</select></label>{% endif %}
+<form method="post">
+<input type="hidden" name="coupon_code" value="{{ coupon_code }}">
+<label>Full Name<input name="name" required></label>
+<label>Phone Number<input name="phone" required></label>
+<label>Email<input name="email" type="email" required></label>
+<label>Full Address (House no, Street, Area)<textarea name="address" rows="3" required></textarea></label>
+<label>City<input name="city" required></label>
+<label>State<input name="state" required></label>
+<label>Pincode<input name="pincode" maxlength="6" required></label>
+<label>Landmark (optional)<input name="landmark"></label>
+<label>Delivery Instructions (optional)<input name="instructions" placeholder="Example: Please deliver in the evening"></label>
+<h3>Payment Method</h3>
+<label><input type="radio" name="payment" value="online" style="width:auto" checked>
+Online Payment - UPI / Card / Net Banking (Razorpay safe payment){% if not razorpay_ready %} <b>[Currently in DEMO mode - no real money will be charged]</b>{% endif %}</label>
+<label><input type="radio" name="payment" value="cod" style="width:auto"> Cash on Delivery (COD)</label>
+<p class="muted">ArtNestora never asks for or stores your card details. Online payments happen only on Razorpay's secure page.</p>
+<button class="btn orange">Confirm Order</button></form></section>
+<aside class="filters" style="width:300px"><h3>Order Summary</h3>
+{% for it in items %}<div class="row">{{ it.p.name }} x {{ it.qty }} - Rs.{{ it.line }}</div>{% endfor %}
+<div class="row">Subtotal: Rs.{{ subtotal }}</div>
+<div class="row">Delivery: {{ 'FREE' if delivery==0 else 'Rs.'~delivery }} (free on orders of Rs.5,999 and above)</div>
+{% if discount %}<div class="row">Coupon {{ coupon_code }} discount: -Rs.{{ discount }}</div>{% endif %}
+<form method="get" action="/checkout" class="coupon-form">
+<label>Coupon Code<input name="coupon_code" value="{{ coupon_input }}" placeholder="Enter coupon code"></label>
+<button class="btn small" type="submit">Apply Coupon</button>
+{% if coupon_msg %}<div class="muted">{{ coupon_msg }}</div>{% endif %}</form>
+<div class="price">Total: Rs.{{ total }}</div></aside></div>
+<script>
+var saved=document.getElementById('saved-address');
+if(saved){saved.addEventListener('change',function(){
+  var o=saved.options[saved.selectedIndex];if(!o||!o.value)return;
+  ['name','phone','address','city','state','pincode','landmark'].forEach(function(field){
+    var input=document.querySelector('[name="'+field+'"]');
+    if(input)input.value=o.getAttribute('data-'+field)||'';
+  });
+});}
+</script>{% endblock %}

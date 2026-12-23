@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>My Account</h1>
+<div class="row" style="display:block">{% if user.profile_photo %}<img class="avatar avatar-lg" src="{{ user.profile_photo }}" alt="{{ user.name }}">{% else %}<span class="avatar avatar-lg avatar-initial">{{ user.name[:1]|upper }}</span>{% endif %}<br><b>{{ user.name }}</b><br>
+<span class="muted">{{ user.email }} - {{ user.role }}</span></div>
+<div class="account-links">
+<a class="btn white" href="/my-orders">My Orders</a>
+<a class="btn white" href="/wishlist">My Wishlist</a>
+<a class="btn white" href="/addresses">Address Book</a>
+<a class="btn white" href="/notifications">Notifications</a>
+<a class="btn white" href="/help">Help &amp; Support</a>
+{% if user.role in ['artist','admin'] %}<a class="btn white" href="/artist-earnings">My Earnings</a>{% endif %}
+</div>
+<h2>Edit Profile</h2>
+<form method="post">
+<label>Full Name<input name="name" value="{{ user.name }}" required></label>
+<label>Phone Number<input name="phone" value="{{ user.phone or '' }}"></label>
+<label>Profile Photo Link (Optional - you can skip)<input name="profile_photo" type="url" value="{{ user.profile_photo or '' }}" placeholder="https://..."></label>
+<button class="btn">Save Profile</button></form>
+<h2>Change Password</h2>
+<form method="post"><input type="hidden" name="action" value="password">
+<label>Current Password<input name="current_password" type="password" required></label>
+<label>New Password<input name="new_password" type="password" minlength="8" required></label>
+<button class="btn">Change Password</button></form>
+</section>{% endblock %}

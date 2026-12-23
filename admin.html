@@ -1,0 +1,77 @@
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>Admin Dashboard</h1>
+<h2>Pending Artist Verification ({{ pending|length }})</h2>
+{% for u in pending %}<div class="row" style="display:block">
+{% if u.profile_photo %}<img class="avatar avatar-md" src="{{ u.profile_photo }}" alt="{{ u.name }}"> {% else %}<span class="avatar avatar-md avatar-initial">{{ u.name[:1]|upper }}</span> {% endif %}<b>{{ u.name }}</b> - {{ u.email }} - {{ u.phone }} - {{ u.city_state }}<br>
+<span class="muted">Status: {{ u.status }} | Submitted: {{ u.verification_submitted }} | Experience: {{ u.experience }} | Categories: {{ u.art_categories }}</span><br>
+{% if u.portfolio_url %}<a href="{{ u.portfolio_url }}" target="_blank" rel="noopener">Portfolio / Instagram</a> | {% endif %}
+<a href="{{ u.sample1 }}" target="_blank" rel="noopener">Sample 1</a>{% if u.sample1_date %} ({{ u.sample1_date }}){% endif %} |
+<a href="{{ u.sample2 }}" target="_blank" rel="noopener">Sample 2</a>{% if u.sample2_date %} ({{ u.sample2_date }}){% endif %} |
+<a href="{{ u.sample3 }}" target="_blank" rel="noopener">Sample 3</a>{% if u.sample3_date %} ({{ u.sample3_date }}){% endif %} |
+<a href="{{ u.progress_photo }}" target="_blank" rel="noopener">Progress Photo</a>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+<img src="{{ u.sample1 }}" alt="Sample 1" style="width:110px;height:110px;object-fit:cover;border-radius:10px">
+<img src="{{ u.sample2 }}" alt="Sample 2" style="width:110px;height:110px;object-fit:cover;border-radius:10px">
+<img src="{{ u.sample3 }}" alt="Sample 3" style="width:110px;height:110px;object-fit:cover;border-radius:10px">
+<img src="{{ u.progress_photo }}" alt="Progress" style="width:110px;height:110px;object-fit:cover;border-radius:10px">
+</div>
+<form method="post" action="/admin/artist/{{ u.id }}/approve" style="margin-top:8px">
+<input name="admin_note" placeholder="Admin note (optional)" value="{{ u.admin_note or '' }}">
+<button class="btn small">Approve Artist</button>
+<button class="btn small" formaction="/admin/artist/{{ u.id }}/more-proof">Request More Proof</button>
+<button class="btn small danger" formaction="/admin/artist/{{ u.id }}/reject">Reject</button>
+</form></div>
+{% else %}<p class="muted">No artists are pending verification.</p>{% endfor %}
+<h2>Commission & Artist Payouts ({{ commission_percent }}%)</h2>
+<div class="row" style="display:block"><b>ArtNestora commission total:</b> Rs.{{ commission_total }}<br>
+<b>Artist payout pending (delivered orders):</b> Rs.{{ payout_pending }}<br>
+<span class="muted">{{ commission_percent }}% of the painting price goes to ArtNestora and 80% to the artist. There is no commission on the delivery charge. Mark a payout as Paid only after the order is Delivered.</span></div>
+{% for x in payouts %}<div class="row" style="display:block"><b>{{ x.order_code }}</b> - {{ x.painting_name }} by {{ x.artist }} ({{ x.artist_email }})<br>
+Sale Rs.{{ x.price * x.qty }} | Commission Rs.{{ x.commission_amount }} | Artist receives Rs.{{ x.artist_amount }} | Order: {{ x.order_status }} | Payout: <b>{{ x.payout_status }}</b>
+{% if x.order_status=='Delivered' and x.payout_status=='Pending' %}<form method="post" action="/admin/payout/{{ x.id }}/paid" style="display:inline"><button class="btn small">Payout Paid</button></form>{% endif %}
+</div>{% else %}<p class="muted">No sales yet.</p>{% endfor %}
+<h2>Orders ({{ orders|length }})</h2>
+<table class="list"><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Change</th></tr>
+{% for o in orders %}<tr><td>{{ o.order_code }}</td><td>{{ o.name }}<br><span class="muted">{{ o.city }} {{ o.pincode }} - {{ o.phone }}</span></td>
+<td>Rs.{{ o.total }}</td><td>{{ o.payment_method }}/{{ o.payment_status }}</td><td>{{ o.status }}</td>
+<td><form method="post" action="/admin/order-status/{{ o.id }}"><select name="status">
+{% for s in flow %}<option {% if s==o.status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button class="btn small">Update</button></form></td></tr>{% endfor %}</table>
+<h2>Return Requests ({{ returns|length }})</h2>
+{% for r in returns %}<div class="row">Order {{ r.order_code }} - {{ r.user_email }} - {{ r.reason }} - {{ r.details }}
+{% if r.photo_url %}<a href="{{ r.photo_url }}" target="_blank" rel="noopener">Photo</a>{% endif %} - <b>{{ r.status }}</b>
+<a class="btn small" href="/admin/return/{{ r.id }}/approve">Approve</a>
+<a class="btn small danger" href="/admin/return/{{ r.id }}/reject">Reject</a></div>
+{% else %}<p class="muted">No return requests.</p>{% endfor %}
+<h2>Custom Requests ({{ custom|length }})</h2>
+{% for c in custom %}<div class="row">{{ c.user_email }} to {{ c.artist }}: {{ c.details }} ({{ c.size }}, Rs.{{ c.budget }}) - {{ c.status }}</div>
+{% else %}<p class="muted">No custom requests.</p>{% endfor %}
+<h2>Paintings ({{ paintings|length }})</h2>
+{% for p in paintings %}<div class="row"><a href="/product/{{ p.id }}">{{ p.name }}</a> - {{ p.category }} - Rs.{{ p.price }} by {{ p.artist }}</div>{% endfor %}
+<h2>Coupons ({{ coupons|length }})</h2>
+<div class="row" style="display:block"><b>Create Coupon</b>
+<form method="post" action="/admin/coupon">
+<label>Coupon code<input name="code" required placeholder="Example: WELCOME10"></label>
+<label>Discount percent<input name="percent" type="number" min="1" max="90" required></label>
+<label>Minimum order (Rs.)<input name="min_order" type="number" min="0" value="0"></label>
+<button class="btn small">Create Coupon</button></form></div>
+{% for c in coupons %}<div class="row"><b>{{ c.code }}</b> - {{ c.percent }}% off - minimum Rs.{{ c.min_order }} -
+<b>{{ 'Active' if c.active else 'Inactive' }}</b>
+<form method="post" action="/admin/coupon/{{ c.id }}/toggle" style="display:inline">
+<button class="btn small">{{ 'Deactivate' if c.active else 'Activate' }}</button></form></div>
+{% else %}<p class="muted">No coupons yet. Create one above for customers to use at checkout.</p>{% endfor %}
+<h2>Admin Account Settings</h2>
+<div class="row" style="display:block"><b>Create Another Admin</b>
+<p class="muted">There is no admin option on the public Create Account page. Only an existing admin can create a new admin.</p>
+<form method="post" action="/admin/create-admin">
+<label>Admin name<input name="name" required></label>
+<label>Admin email<input name="email" type="email" required></label>
+<label>Admin password<input name="password" type="password" minlength="8" required></label>
+<button class="btn small">Create Admin Account</button></form></div>
+<div class="row" style="display:block"><b>Change My Admin Password</b>
+<form method="post" action="/admin/change-password">
+<label>Current password<input name="current_password" type="password" required></label>
+<label>New password<input name="new_password" type="password" minlength="8" required></label>
+<button class="btn small">Change Password</button></form></div>
+<h2>Users ({{ users|length }})</h2>
+{% for u in users %}<div class="row">{{ u.name }} - {{ u.email }} - {{ u.role }} - {{ u.status }}{% if u.verified_at %} - verified {{ u.verified_at }}{% endif %}</div>{% endfor %}
+</section>{% endblock %}

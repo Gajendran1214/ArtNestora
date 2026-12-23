@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>Artist Live Sessions</h1>
+<p>Watch artists draw live, ask questions in the chat, and order the art you love.</p>
+{% if session.role in ['artist','admin'] %}<a class="btn orange" href="/live/create">Schedule My Live Session</a>{% endif %}
+{% if sessions %}{% for s in sessions %}<div class="row">
+<b>{{ s.title }}</b> by {{ s.artist }} - {{ s.session_time }}
+{% if s.session_time <= now_str %}<span class="rating">LIVE / Started</span>{% else %}<span class="muted">Upcoming</span>{% endif %}
+<br><span class="muted">{{ s.description }}</span> <a class="btn small" href="/live/{{ s.id }}">Join + Chat</a></div>{% endfor %}
+{% else %}<p class="empty">No live sessions have been scheduled yet.</p>{% endif %}</section>{% endblock %}

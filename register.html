@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block content %}<section class="panel" style="max-width:640px;margin:auto"><h1>Create Account</h1><p class="muted">Creating a new account is Sign Up. If you already have an account, <a href="/login">Sign In</a>.</p>
+<form method="post"><label>Name<input name="name" required></label>
+<label>Email<input name="email" type="email" required></label>
+<label>Password<input name="password" type="password" required></label>
+<label>Profile photo link (Optional - you can skip)<input name="profile_photo" type="url" placeholder="https://..."></label>
+<p><b>Select your account type</b></p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<label style="border:1px solid rgba(0,194,255,.45);border-radius:14px;padding:14px;cursor:pointer">
+<input type="radio" name="role" value="customer" checked style="width:auto"> <b>Customer</b><br>
+<span class="muted">Buy art, place custom orders, and watch live sessions</span></label>
+<label style="border:1px solid rgba(0,194,255,.45);border-radius:14px;padding:14px;cursor:pointer">
+<input type="radio" name="role" value="artist" style="width:auto"> <b>Artist</b><br>
+<span class="muted">Sell art and host live sessions. Admin verification is required</span></label>
+</div>
+<div id="artistFields" style="display:none">
+<h2>Artist Verification</h2>
+<div style="border:1px solid rgba(0,194,255,.55);border-radius:14px;padding:14px;margin:10px 0">
+<b>You set your own price.</b> ArtNestora does not fix the price of your art. Sell at the price you choose.<br>
+<b>ArtNestora commission is 20%</b> of your painting price. You receive 80%. Example: if you sell a painting for Rs.5,000, the commission is Rs.1,000 and you receive Rs.4,000. There is no commission on the delivery charge.
+</div>
+<p class="muted">These details are required for the admin to verify your original work. Sample photo links must be public image links.</p>
+<label>Mobile / WhatsApp number<input name="phone" placeholder="+91 ..."></label>
+<label>City, State, Country<input name="city_state" placeholder="Pudukkottai, Tamil Nadu, India"></label>
+<label>Portfolio / Instagram link (Optional - you can skip)<input name="portfolio_url" type="url" placeholder="https://instagram.com/..."></label>
+<label>Sample painting 1 photo link<input name="sample1" type="url" placeholder="https://..."></label>
+<label>Sample painting 1 date<input name="sample1_date" type="date"></label>
+<label>Sample painting 2 photo link<input name="sample2" type="url" placeholder="https://..."></label>
+<label>Sample painting 2 date<input name="sample2_date" type="date"></label>
+<label>Sample painting 3 photo link<input name="sample3" type="url" placeholder="https://..."></label>
+<label>Sample painting 3 date<input name="sample3_date" type="date"></label>
+<label>Progress photo link (work in progress, or the painting with your name and date)<input name="progress_photo" type="url" placeholder="https://..."></label>
+<label>Experience<input name="experience" placeholder="Example: 3 years pencil portrait"></label>
+<label>Art categories<input name="art_categories" placeholder="Pencil, Portrait, Tanjore"></label>
+<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="original_declaration" value="yes" style="width:auto;margin-top:4px"> All these sample paintings are my original work. I will not copy or sell anyone else's art.</label>
+<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="commission_agreement" value="yes" style="width:auto;margin-top:4px"> I agree to the 20% ArtNestora commission on my painting price. I will receive 80% of the price I set.</label>
+</div>
+<button class="btn orange">Create Account</button></form>
+<p class="muted">You can log in only after the admin verifies and approves your artist account. If more proof is requested, submit it on the <a href="/artist-verification">Artist Verification page</a>.</p></section>
+<script>const a=document.getElementById('artistFields');function t(){a.style.display=document.querySelector('input[name=role]:checked').value==='artist'?'block':'none'}document.querySelectorAll('input[name=role]').forEach(r=>r.addEventListener('change',t));t();</script>{% endblock %}

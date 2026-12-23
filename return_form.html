@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}<section class="panel" style="max-width:640px;margin:auto">
+<h1>Return / Claim - Order {{ o.order_code }}</h1>
+{% for i in items %}<div class="row">{{ i.painting_name }} [{{ i.art_type }}]</div>{% endfor %}
+{% if not eligible %}<p><b>This order is not eligible for return right now.</b> Returns and claims can be made only within 7 days of delivery. <a href="/return-policy">View policy</a></p>
+{% else %}{% if has_custom %}<p><b>Custom art order:</b> claims are allowed only for damaged, wrong, or not-as-described items. Change-of-mind returns are not available.</p>{% endif %}
+<form method="post"><label>Reason<select name="reason">
+<option value="damaged">Damaged in delivery</option>
+<option value="wrong_item">Wrong item received</option>
+<option value="not_as_described">Not as described</option>
+{% if not has_custom %}<option value="changed_mind">Changed my mind / do not like it (ready-made only)</option>
+<option value="quality">Quality issue</option>{% endif %}</select></label>
+<label>Details<textarea name="details" rows="3" placeholder="Please describe the problem"></textarea></label>
+<label>Photo URL (damage photo link - important for your claim)<input name="photo_url"></label>
+<button class="btn orange">Submit Return Request</button></form>{% endif %}
+</section>{% endblock %}

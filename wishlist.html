@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>My Wishlist</h1>
+{% if paintings %}<div class="grid">{% for p in paintings %}{% include "_card.html" %}{% endfor %}</div>
+{% else %}<p class="empty">Your wishlist is empty. Tap the heart on any artwork to save it here. <a href="/gallery">Browse art</a></p>{% endif %}
+</section>{% endblock %}

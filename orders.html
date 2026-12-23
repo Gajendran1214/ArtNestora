@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>My Orders</h1>
+{% if orders %}{% for row in orders %}{% set o=row.o %}
+<div class="summary" style="margin-bottom:14px">
+<b>Order {{ o.order_code }}</b> - {{ o.created }} - <b>{{ o.status }}</b><br>
+{% for i in row['items'] %}{{ i.painting_name }} ({{ i.artist }}) x {{ i.qty }} - Rs.{{ i.price*i.qty }} [{{ i.art_type }}]<br>{% endfor %}
+Total: <b>Rs.{{ o.total }}</b> (Delivery Rs.{{ o.delivery_charge }}{% if o.discount %}, Coupon {{ o.coupon_code }} -Rs.{{ o.discount }}{% endif %}) - {{ o.payment_method }} / {{ o.payment_status }}<br>
+<span class="muted">Delivery: {{ o.name }}, {{ o.address }}, {{ o.city }}, {{ o.state }} - {{ o.pincode }} - {{ o.phone }}</span>
+{% if o.status != 'Cancelled' %}<div class="timeline">
+{% for s in flow %}<span class="{{ 'done' if loop.index0 <= row.step }}">{{ s }}</span>{% endfor %}</div>{% endif %}
+{% if o.status in ['Placed','Confirmed','Packed'] %}
+<form method="post" action="/order/cancel/{{ o.id }}" style="display:inline"><button class="btn small danger">Cancel Order</button></form>{% endif %}
+{% if o.status=='Delivered' %}<a class="btn small" href="/return/{{ o.id }}">Return / Damage Claim</a>{% endif %}
+{% if row['return'] %}<div>Return request: <b>{{ row['return'].status }}</b> ({{ row['return'].reason }})</div>{% endif %}
+</div>{% endfor %}{% else %}<p class="empty">You have not placed any orders yet. <a href="/gallery">Browse art</a></p>{% endif %}
+</section>{% endblock %}
