@@ -2,6 +2,7 @@
 <form method="post"><label>Name<input name="name" required></label>
 <label>Email<input name="email" type="email" required></label>
 <label>Password<input name="password" type="password" required></label>
+<label>Profile photo link (Optional - you can skip)<input name="profile_photo" type="url" placeholder="https://..."></label>
 <p><b>Select your account type</b></p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
 <label style="border:1px solid rgba(0,194,255,.45);border-radius:14px;padding:14px;cursor:pointer">
@@ -20,10 +21,13 @@
 <p class="muted">These details are required for the admin to verify your original work. Sample photo links must be public image links.</p>
 <label>Mobile / WhatsApp number<input name="phone" placeholder="+91 ..."></label>
 <label>City, State, Country<input name="city_state" placeholder="Pudukkottai, Tamil Nadu, India"></label>
-<label>Portfolio / Instagram link (optional)<input name="portfolio_url" type="url" placeholder="https://instagram.com/..."></label>
+<label>Portfolio / Instagram link (Optional - you can skip)<input name="portfolio_url" type="url" placeholder="https://instagram.com/..."></label>
 <label>Sample painting 1 photo link<input name="sample1" type="url" placeholder="https://..."></label>
+<label>Sample painting 1 date<input name="sample1_date" type="date"></label>
 <label>Sample painting 2 photo link<input name="sample2" type="url" placeholder="https://..."></label>
+<label>Sample painting 2 date<input name="sample2_date" type="date"></label>
 <label>Sample painting 3 photo link<input name="sample3" type="url" placeholder="https://..."></label>
+<label>Sample painting 3 date<input name="sample3_date" type="date"></label>
 <label>Progress photo link (work in progress, or the painting with your name and date)<input name="progress_photo" type="url" placeholder="https://..."></label>
 <label>Experience<input name="experience" placeholder="Example: 3 years pencil portrait"></label>
 <label>Art categories<input name="art_categories" placeholder="Pencil, Portrait, Tanjore"></label>

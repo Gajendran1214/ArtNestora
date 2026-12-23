@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% block content %}<section class="panel"><h1>Admin Dashboard</h1>
 <h2>Pending Artist Verification ({{ pending|length }})</h2>
 {% for u in pending %}<div class="row" style="display:block">
-<b>{{ u.name }}</b> - {{ u.email }} - {{ u.phone }} - {{ u.city_state }}<br>
+{% if u.profile_photo %}<img class="avatar avatar-md" src="{{ u.profile_photo }}" alt="{{ u.name }}"> {% else %}<span class="avatar avatar-md avatar-initial">{{ u.name[:1]|upper }}</span> {% endif %}<b>{{ u.name }}</b> - {{ u.email }} - {{ u.phone }} - {{ u.city_state }}<br>
 <span class="muted">Status: {{ u.status }} | Submitted: {{ u.verification_submitted }} | Experience: {{ u.experience }} | Categories: {{ u.art_categories }}</span><br>
 {% if u.portfolio_url %}<a href="{{ u.portfolio_url }}" target="_blank" rel="noopener">Portfolio / Instagram</a> | {% endif %}
-<a href="{{ u.sample1 }}" target="_blank" rel="noopener">Sample 1</a> |
-<a href="{{ u.sample2 }}" target="_blank" rel="noopener">Sample 2</a> |
-<a href="{{ u.sample3 }}" target="_blank" rel="noopener">Sample 3</a> |
+<a href="{{ u.sample1 }}" target="_blank" rel="noopener">Sample 1</a>{% if u.sample1_date %} ({{ u.sample1_date }}){% endif %} |
+<a href="{{ u.sample2 }}" target="_blank" rel="noopener">Sample 2</a>{% if u.sample2_date %} ({{ u.sample2_date }}){% endif %} |
+<a href="{{ u.sample3 }}" target="_blank" rel="noopener">Sample 3</a>{% if u.sample3_date %} ({{ u.sample3_date }}){% endif %} |
 <a href="{{ u.progress_photo }}" target="_blank" rel="noopener">Progress Photo</a>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
 <img src="{{ u.sample1 }}" alt="Sample 1" style="width:110px;height:110px;object-fit:cover;border-radius:10px">

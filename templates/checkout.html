@@ -26,7 +26,7 @@ Online Payment - UPI / Card / Net Banking (Razorpay safe payment){% if not razor
 <aside class="filters" style="width:300px"><h3>Order Summary</h3>
 {% for it in items %}<div class="row">{{ it.p.name }} x {{ it.qty }} - Rs.{{ it.line }}</div>{% endfor %}
 <div class="row">Subtotal: Rs.{{ subtotal }}</div>
-<div class="row">Delivery: {{ 'FREE' if delivery==0 else 'Rs.'~delivery }}</div>
+<div class="row">Delivery: {{ 'FREE' if delivery==0 else 'Rs.'~delivery }} (free on orders of Rs.5,999 and above)</div>
 {% if discount %}<div class="row">Coupon {{ coupon_code }} discount: -Rs.{{ discount }}</div>{% endif %}
 <form method="get" action="/checkout" class="coupon-form">
 <label>Coupon Code<input name="coupon_code" value="{{ coupon_input }}" placeholder="Enter coupon code"></label>

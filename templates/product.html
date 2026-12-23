@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}{{ p.name }} - ArtNestora{% endblock %}{% block content %}
 <div class="product-layout"><div class="panel"><img class="big-img" src="{{ p.image }}" alt="{{ p.name }}"></div>
 <div class="panel grow"><h1>{{ p.name }}</h1>
-<div class="muted">{{ p.category }} - Artist: <b>{{ p.artist }}</b>{% if artist_user and artist_user.status=="approved" %} - Verified Artist{% if delivered_orders < 5 %} - New Artist ({{ delivered_orders }}/5 orders){% endif %}{% endif %}</div>
+<div class="muted">{{ p.category }} - Artist: {% if artist_user and artist_user.profile_photo %}<img class="avatar avatar-sm" src="{{ artist_user.profile_photo }}" alt="{{ p.artist }}"> {% elif p.artist %}<span class="avatar avatar-sm avatar-initial">{{ p.artist[:1]|upper }}</span> {% endif %}<b>{{ p.artist }}</b>{% if artist_user and artist_user.status=="approved" %} - Verified Artist{% if delivered_orders < 5 %} - New Artist ({{ delivered_orders }}/5 orders){% endif %}{% endif %}</div>
 <div class="rating">{% if p.review_count %}{{ '%.1f'|format(p.avg_rating) }} &#9733; average from {{ p.review_count }} review{{ 's' if p.review_count != 1 }}{% else %}New artwork - no reviews yet{% endif %}</div>
 <div class="price big">Rs.{{ p.price }}{% if p.mrp and p.mrp > p.price %} <s>Rs.{{ p.mrp }}</s> <span class="off">{{ ((p.mrp-p.price)*100//p.mrp) }}% off</span>{% endif %}</div>
 <p>{{ p.description }}</p>
@@ -9,7 +9,7 @@
 <tr><td>Size</td><td>{{ p.size or '-' }}</td></tr>
 <tr><td>Medium</td><td>{{ p.medium or p.category }}</td></tr>
 <tr><td>Type</td><td>{{ 'Custom / personalised art (drawn to your requirements)' if p.art_type=='custom' else 'Ready-made art' }}</td></tr>
-<tr><td>Delivery</td><td>Estimated by {{ delivery_date }} - free delivery on orders of Rs.999 and above</td></tr>
+<tr><td>Delivery</td><td>Estimated by {{ delivery_date }} - free delivery on orders of Rs.5,999 and above</td></tr>
 <tr><td>Returns</td><td>{% if p.art_type=='custom' %}Custom art: claims only for damaged, wrong, or not-as-described items.{% else %}You can request a return within 7 days of delivery.{% endif %} <a href="/return-policy">View policy</a></td></tr></table>
 <div class="pincheck"><input id="pin" maxlength="6" placeholder="Enter delivery pincode">
 <button class="btn small" onclick="checkPin()">Check</button> <span id="pinmsg"></span></div>

@@ -18,7 +18,7 @@
   </form>
   <nav class="topnav" aria-label="Account">
     {% if session.user %}
-    <details class="account-menu"><summary class="nav-item"><span class="nav-icon">&#128100;</span><span class="nav-label">{{ session.user }} &#9662;</span></summary>
+    <details class="account-menu"><summary class="nav-item">{% if current_profile_photo %}<img class="avatar avatar-sm" src="{{ current_profile_photo }}" alt="{{ session.user }}">{% else %}<span class="avatar avatar-sm avatar-initial">{{ session.user[:1]|upper }}</span>{% endif %}<span class="nav-label">{{ session.user }} &#9662;</span></summary>
       <div class="account-dropdown">
         <a href="/profile">Account</a><a href="/my-orders">My Orders</a>
         <a href="/notifications">Notifications{% if unread_notifications %} <b class="badge">{{ unread_notifications }}</b>{% endif %}</a>
@@ -38,7 +38,7 @@
 <a class="active" href="/gallery">All Art &#9662;</a><a href="/gallery">Paintings</a><a href="/live">Artists</a>
 <a href="/gallery">Home Decor</a><a href="/gallery?category=Custom+Portrait">Custom Art</a>
 <a href="/gallery">Limited Editions</a><a href="/gallery?category=Tanjore+Painting">Tanjore</a><a href="/gallery?category=Stone+Art">Sculptures</a>
-</nav><span class="menu-note">&#128666; Free Delivery on Orders Above &#8377;999</span></div>
+</nav><span class="menu-note">&#128666; Free Delivery on Orders of &#8377;5,999 &amp; Above</span></div>
 <div class="catstrip"><a href="/gallery">All Art</a>
 {% for c in categories %}<a href="/gallery?category={{ c|urlencode }}" title="{{ category_descriptions.get(c, '') }}">{{ c }}</a>{% endfor %}</div>
 <main>{% block content %}{% endblock %}</main>

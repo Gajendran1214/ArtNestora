@@ -462,3 +462,9 @@ footer .footer-tag{font-size:11px;letter-spacing:4px;text-transform:uppercase;co
  .banner-copy{width:62%}
  .banner-dots{left:18px}
 }
+
+/* Profile photo avatars */
+.avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;vertical-align:middle;background:#e8f2ff;color:#1769d6;font-weight:700}
+.avatar-sm{width:28px;height:28px;font-size:13px}
+.avatar-md{width:44px;height:44px;font-size:18px}
+.avatar-lg{width:84px;height:84px;font-size:34px}

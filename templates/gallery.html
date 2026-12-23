@@ -1,22 +1,7 @@
 {% extends "base.html" %}{% block content %}
-<div class="layout"><aside class="filters"><h3>Filters</h3>
-<form method="get" action="/gallery">
-<label>Search<input name="q" class="search-suggest-input" autocomplete="off" {% if session.user %}data-suggest="1"{% endif %} value="{{ q }}"></label>
-<label>Category<select name="category"><option value="">All Art Types</option>
-{% for c in categories %}<option {% if c==cat %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-<label>Min Price (Rs.)<input name="min_price" type="number" min="0" value="{{ min_price }}"></label>
-<label>Max Price (Rs.)<input name="max_price" type="number" min="0" value="{{ max_price }}"></label>
-<label>Art Type<select name="art_type"><option value="">Ready-made &amp; Custom</option>
-<option value="ready" {% if art_type=='ready' %}selected{% endif %}>Ready-made Art</option>
-<option value="custom" {% if art_type=='custom' %}selected{% endif %}>Custom Art</option></select></label>
-<label>Sort By<select name="sort">
-<option value="new" {% if sort=='new' %}selected{% endif %}>Newest</option>
-<option value="price_low" {% if sort=='price_low' %}selected{% endif %}>Price: Low to High</option>
-<option value="price_high" {% if sort=='price_high' %}selected{% endif %}>Price: High to Low</option>
-<option value="rating" {% if sort=='rating' %}selected{% endif %}>Rating</option></select></label>
-<button class="btn">Apply Filters</button></form></aside>
-<section class="panel grow"><h2>{{ cat or 'All Artworks' }} <span class="muted">({{ paintings|length }} items)</span></h2>
+<section class="panel"><h2>{{ cat or ('Results for "' ~ q ~ '"' if q else 'All Artworks') }} <span class="muted">({{ paintings|length }} items)</span></h2>
 {% if cat and category_descriptions.get(cat) %}<p class="category-desc">{{ category_descriptions[cat] }}</p>{% endif %}
 {% if paintings %}<div class="grid">{% for p in paintings %}{% include "_card.html" %}{% endfor %}</div>
-{% else %}<p class="empty">No art in this category yet. It will appear here once an artist posts it.</p>{% endif %}</section></div>
+{% elif cat %}<p class="empty">No art in this category yet. It will appear here once an artist posts it.</p>
+{% else %}<p class="empty">No artworks found. Try another search above.</p>{% endif %}</section>
 {% endblock %}
