@@ -264,16 +264,21 @@ footer .footer-tag{font-size:11px;letter-spacing:4px;text-transform:uppercase;co
 .suggest-desc{display:block;font-size:12px;color:var(--muted);margin-top:1px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* Opening splash (black animation on first load, then site) */
-#splash{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at center,#06122b 0%,#000 70%);display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .45s ease;cursor:pointer}
+/* Opening splash (black animation on first load, then site).
+   The source animation is vertical (phone size), so on laptop/desktop a
+   blurred, enlarged copy of the same video fills the whole screen behind
+   the sharp full-height animation: no black side bars, bird/name never cut. */
+#splash{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:1;transition:opacity .45s ease;cursor:pointer}
 #splash.splash-hide{opacity:0;pointer-events:none}
-#splash-video{display:block;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;background:#000}
+#splash-video-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(42px) brightness(.55) saturate(1.35);transform:scale(1.18);pointer-events:none}
+#splash-video{position:relative;z-index:1;display:block;width:auto;height:100vh;height:100dvh;max-width:100vw;object-fit:contain;background:transparent;box-shadow:0 0 90px rgba(0,60,180,.55)}
+@media (max-aspect-ratio:3/4){#splash-video-bg{display:none}#splash-video{width:100vw;height:100vh;height:100dvh;object-fit:cover;box-shadow:none}}
 #splash-fallback-logo{display:none;text-align:center;padding:20px}
 #splash-logo{display:block;margin:0 auto;max-width:min(78vw,420px);filter:drop-shadow(0 0 26px rgba(40,130,255,.55));animation:splashLogoFade 1.4s ease both}
-#splash.splash-fallback #splash-video{display:none}
+#splash.splash-fallback #splash-video,#splash.splash-fallback #splash-video-bg{display:none}
 #splash.splash-fallback #splash-fallback-logo{display:block}
 @keyframes splashLogoFade{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-#splash-skip{display:block;position:absolute;right:18px;bottom:22px;background:rgba(10,20,40,.72);color:#cfe6ff;border:1px solid rgba(90,160,255,.55);border-radius:999px;padding:8px 18px;font:inherit;cursor:pointer}
+#splash-skip{display:block;position:absolute;z-index:2;right:18px;bottom:22px;background:rgba(10,20,40,.72);color:#cfe6ff;border:1px solid rgba(90,160,255,.55);border-radius:999px;padding:8px 18px;font:inherit;cursor:pointer}
 #splash-skip:hover{background:rgba(20,50,100,.85)}
 @media (prefers-reduced-motion:reduce){#splash{transition:none}#splash-logo{animation:none}}
 
