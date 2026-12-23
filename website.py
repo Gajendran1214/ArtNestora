@@ -31,51 +31,82 @@ def db():
 def now():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+# Every table/column the current code queries. init_db() creates missing
+# tables and adds missing columns, so an old ArtKart-era painting.db
+# (older schema) is upgraded in place instead of crashing newer routes.
+SCHEMA = {
+  "users": [("name","TEXT"),("email","TEXT UNIQUE"),("password","TEXT"),("role","TEXT"),
+    ("status","TEXT"),("phone","TEXT"),("city_state","TEXT"),("portfolio_url","TEXT"),
+    ("sample1","TEXT"),("sample2","TEXT"),("sample3","TEXT"),("progress_photo","TEXT"),
+    ("experience","TEXT"),("art_categories","TEXT"),("admin_note","TEXT"),
+    ("verification_submitted","TEXT"),("verified_at","TEXT")],
+  "paintings": [("name","TEXT"),("artist","TEXT"),("artist_email","TEXT"),("price","INTEGER"),
+    ("mrp","INTEGER"),("description","TEXT"),("category","TEXT"),("image","TEXT"),
+    ("size","TEXT"),("medium","TEXT"),("art_type","TEXT DEFAULT 'ready'"),
+    ("rating","REAL DEFAULT 0"),("delivery_days","INTEGER DEFAULT 5"),("created","TEXT")],
+  "orders": [("order_code","TEXT"),("user_email","TEXT"),("name","TEXT"),("phone","TEXT"),
+    ("email","TEXT"),("address","TEXT"),("city","TEXT"),("state","TEXT"),("pincode","TEXT"),
+    ("landmark","TEXT"),("instructions","TEXT"),("subtotal","INTEGER"),
+    ("delivery_charge","INTEGER"),("total","INTEGER"),("payment_method","TEXT"),
+    ("payment_status","TEXT"),("status","TEXT"),("razorpay_order_id","TEXT"),
+    ("created","TEXT"),("delivered_at","TEXT")],
+  "order_items": [("order_id","INTEGER"),("painting_id","INTEGER"),("painting_name","TEXT"),
+    ("artist","TEXT"),("price","INTEGER"),("qty","INTEGER"),("art_type","TEXT"),
+    ("artist_email","TEXT"),("commission_percent","INTEGER DEFAULT 20"),
+    ("commission_amount","INTEGER DEFAULT 0"),("artist_amount","INTEGER DEFAULT 0"),
+    ("payout_status","TEXT DEFAULT 'Pending'")],
+  "returns": [("order_id","INTEGER"),("user_email","TEXT"),("reason","TEXT"),
+    ("details","TEXT"),("photo_url","TEXT"),("status","TEXT DEFAULT 'Requested'"),
+    ("created","TEXT")],
+  "live_sessions": [("artist","TEXT"),("artist_email","TEXT"),("title","TEXT"),
+    ("description","TEXT"),("session_time","TEXT"),("stream_link","TEXT"),("created","TEXT")],
+  "messages": [("sender","TEXT"),("message","TEXT"),("session_id","INTEGER"),("created","TEXT")],
+  "custom_requests": [("user_email","TEXT"),("painting_id","INTEGER"),("artist","TEXT"),
+    ("details","TEXT"),("size","TEXT"),("budget","INTEGER"),
+    ("status","TEXT DEFAULT 'Requested'"),("created","TEXT")],
+}
+
 def init_db():
     con = db()
-    con.executescript("""
-    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT,email TEXT UNIQUE,password TEXT,role TEXT,status TEXT,
-      phone TEXT,city_state TEXT,portfolio_url TEXT,sample1 TEXT,sample2 TEXT,sample3 TEXT,
-      progress_photo TEXT,experience TEXT,art_categories TEXT,admin_note TEXT,
-      verification_submitted TEXT,verified_at TEXT);
-    CREATE TABLE IF NOT EXISTS paintings(id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT,artist TEXT,artist_email TEXT,price INTEGER,mrp INTEGER,description TEXT,
-      category TEXT,image TEXT,size TEXT,medium TEXT,art_type TEXT DEFAULT 'ready',
-      rating REAL DEFAULT 0,delivery_days INTEGER DEFAULT 5,created TEXT);
-    CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,
-      order_code TEXT UNIQUE,user_email TEXT,name TEXT,phone TEXT,email TEXT,address TEXT,
-      city TEXT,state TEXT,pincode TEXT,landmark TEXT,instructions TEXT,
-      subtotal INTEGER,delivery_charge INTEGER,total INTEGER,payment_method TEXT,
-      payment_status TEXT,status TEXT,razorpay_order_id TEXT,created TEXT,delivered_at TEXT);
-    CREATE TABLE IF NOT EXISTS order_items(id INTEGER PRIMARY KEY AUTOINCREMENT,
-      order_id INTEGER,painting_id INTEGER,painting_name TEXT,artist TEXT,price INTEGER,
-      qty INTEGER,art_type TEXT,artist_email TEXT,commission_percent INTEGER DEFAULT 20,
-      commission_amount INTEGER DEFAULT 0,artist_amount INTEGER DEFAULT 0,
-      payout_status TEXT DEFAULT 'Pending');
-    CREATE TABLE IF NOT EXISTS returns(id INTEGER PRIMARY KEY AUTOINCREMENT,
-      order_id INTEGER,user_email TEXT,reason TEXT,details TEXT,photo_url TEXT,
-      status TEXT DEFAULT 'Requested',created TEXT);
-    CREATE TABLE IF NOT EXISTS live_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,
-      artist TEXT,artist_email TEXT,title TEXT,description TEXT,session_time TEXT,
-      stream_link TEXT,created TEXT);
-    CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,
-      sender TEXT,message TEXT,session_id INTEGER,created TEXT);
-    CREATE TABLE IF NOT EXISTS custom_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_email TEXT,painting_id INTEGER,artist TEXT,details TEXT,size TEXT,budget INTEGER,
-      status TEXT DEFAULT 'Requested',created TEXT);""")
-    item_cols = [r[1] for r in con.execute("PRAGMA table_info(order_items)")]
-    for col, typ in [("artist_email","TEXT"),("commission_percent","INTEGER DEFAULT 20"),
-                     ("commission_amount","INTEGER DEFAULT 0"),("artist_amount","INTEGER DEFAULT 0"),
-                     ("payout_status","TEXT DEFAULT 'Pending'")]:
-        if col not in item_cols:
-            con.execute(f"ALTER TABLE order_items ADD COLUMN {col} {typ}")
-    cols = [r[1] for r in con.execute("PRAGMA table_info(users)")]
-    for col in ["phone","city_state","portfolio_url","sample1","sample2","sample3",
-                "progress_photo","experience","art_categories","admin_note",
-                "verification_submitted","verified_at"]:
-        if col not in cols:
-            con.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
+    for table, columns in SCHEMA.items():
+        cols_sql = ",".join(f"{col} {typ}" for col, typ in columns)
+        con.execute(f"CREATE TABLE IF NOT EXISTS {table}"
+                    f"(id INTEGER PRIMARY KEY AUTOINCREMENT,{cols_sql})")
+        existing = [r[1] for r in con.execute(f"PRAGMA table_info({table})")]
+        for col, typ in columns:
+            if col not in existing:
+                # SQLite cannot add a UNIQUE column with ALTER TABLE.
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ.replace(' UNIQUE','')}")
+    # Backfill legacy rows so NULLs from an old schema never break pages.
+    con.execute("UPDATE users SET status='approved' WHERE status IS NULL OR status=''")
+    con.execute("UPDATE users SET role='customer' WHERE role IS NULL OR role=''")
+    con.execute("UPDATE paintings SET price=COALESCE(price,0), mrp=COALESCE(mrp,price,0),"
+                " art_type=COALESCE(NULLIF(art_type,''),'ready'), rating=COALESCE(rating,0),"
+                " delivery_days=COALESCE(delivery_days,5)")
+    order_cols = [r[1] for r in con.execute("PRAGMA table_info(orders)")]
+    if "price" in order_cols:  # legacy ArtKart orders had a single price column
+        con.execute("UPDATE orders SET total=COALESCE(total,price,0),"
+                    " subtotal=COALESCE(subtotal,price,0)")
+    if "payment" in order_cols:
+        con.execute("UPDATE orders SET payment_method=COALESCE(NULLIF(payment_method,''),payment)")
+    con.execute("UPDATE orders SET status=COALESCE(NULLIF(status,''),'Placed'),"
+                " subtotal=COALESCE(subtotal,0), delivery_charge=COALESCE(delivery_charge,0),"
+                " total=COALESCE(total,0),"
+                " order_code=COALESCE(NULLIF(order_code,''),'AN-OLD-' || id)")
+    con.execute("UPDATE order_items SET price=COALESCE(price,0), qty=COALESCE(qty,1),"
+                " commission_percent=COALESCE(commission_percent,20),"
+                " commission_amount=COALESCE(commission_amount,0),"
+                " artist_amount=COALESCE(artist_amount,0),"
+                " payout_status=COALESCE(NULLIF(payout_status,''),'Pending')")
+    con.execute("UPDATE returns SET status=COALESCE(NULLIF(status,''),'Requested')")
+    con.execute("UPDATE custom_requests SET status=COALESCE(NULLIF(status,''),'Requested'),"
+                " budget=COALESCE(budget,0)")
+    for idx, table, col in [("idx_users_email","users","email"),
+                            ("idx_orders_code","orders","order_code")]:
+        try:
+            con.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS {idx} ON {table}({col})")
+        except sqlite3.IntegrityError:
+            pass  # legacy duplicates: keep the app running rather than crash on boot
     if not con.execute("SELECT * FROM users WHERE email='admin@painting.com'").fetchone():
         con.execute("INSERT INTO users(name,email,password,role,status) VALUES(?,?,?,?,?)",
                     ("Admin","admin@painting.com","admin123","admin","approved"))
