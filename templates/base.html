@@ -5,7 +5,7 @@
 <meta name="description" content="ArtNestora - Buy hand-drawn paintings and all types of art online. Pencil art, oil painting, Tanjore, Madhubani, custom portraits, live artist sessions and safe payment.">
 <meta name="keywords" content="buy paintings online, pencil art, oil painting, custom portrait, Tanjore painting, Madhubani, live painting, ArtNestora">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#0a0e17">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="stylesheet" href="/static/style.css"></head><body class="{% block bodyclass %}{% endblock %}">
 <div id="splash" role="dialog" aria-modal="true" aria-label="ArtNestora"><video id="splash-video" src="/static/splash.mp4" autoplay muted playsinline preload="auto"></video><div id="splash-fallback-logo"><img id="splash-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives"></div><button id="splash-skip" type="button">Skip</button></div>
@@ -31,7 +31,7 @@
 <div class="catstrip"><a href="/gallery">All Art</a>
 {% for c in categories %}<a href="/gallery?category={{ c|urlencode }}" title="{{ category_descriptions.get(c, '') }}">{{ c }}</a>{% endfor %}</div>
 <main>{% block content %}{% endblock %}</main>
-<footer><img class="footer-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives">
+<footer><span class="footer-logo-box"><img class="footer-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives"></span>
 <div class="footer-tag">Where Art Lives</div>
 <div><b>ArtNestora</b> - Hand-drawn paintings, custom art, live artist sessions</div>
 <div><a href="/gallery">Gallery</a> | <a href="/live">Live Sessions</a> | <a href="/return-policy">Return Policy</a> | <a href="/my-orders">My Orders</a> | <a href="/help">Help &amp; Support</a></div>
