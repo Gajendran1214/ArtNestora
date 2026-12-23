@@ -9,7 +9,7 @@ CATEGORIES = [
 "Pencil Art","Pen & Ink Art","Charcoal Art","Watercolor Art","Oil Painting","Acrylic Art",
 "Gouache Art","Pastel Art","Portrait Art","Custom Portrait","Landscape Art","Abstract Art",
 "Modern Art","Contemporary Art","Digital Art","Pixel Art","3D Art","Human / Figure Art",
-"Stone Art","Wood Art","Metal Art","Glass Art","Sand Art","Blood Art","Rangoli Art",
+"Stone Art","Wood Art","Metal Art","Glass Art","Sand Art","Shadow Art","Blood Art","Rangoli Art",
 "Mural / Wall Art","Graffiti / Street Art","Tattoo Design","Mehendi Art","Calligraphy Art",
 "Caricature Art","Cartoon / Anime Art","Miniature Art","Resin Art","Clay / Pottery Art",
 "Paper Quilling Art","Origami Art","Fabric / Textile Art","Embroidery Art","Warli Art",
@@ -17,6 +17,70 @@ CATEGORIES = [
 "Pattachitra Art","Indian Miniature Painting","Tribal Art","Folk Art",
 "Religious / Spiritual Art","Nature Art","Animal Art","Architecture Art","Still Life Art",
 "Fantasy Art","Surreal Art","Pop Art","Traditional Art","Paint Art"]
+
+# Short plain-English meaning of every art type, shown to customers.
+CATEGORY_DESCRIPTIONS = {
+"Pencil Art": "Drawings made with a pencil, in light and dark shades.",
+"Pen & Ink Art": "Drawings made with pen and ink, using fine lines and dots.",
+"Charcoal Art": "Drawings made with charcoal, soft black with deep shadows.",
+"Watercolor Art": "Paintings made with water-based colours that look light and transparent.",
+"Oil Painting": "Paintings made with oil colours, rich and long-lasting.",
+"Acrylic Art": "Paintings made with fast-drying acrylic colours, bright and bold.",
+"Gouache Art": "Paintings made with thick water colours that cover fully, like poster colour.",
+"Pastel Art": "Soft, powdery colour sticks used to draw smooth, gentle pictures.",
+"Portrait Art": "Artwork of a person's face and expression.",
+"Custom Portrait": "A portrait made specially for you from your own photo.",
+"Landscape Art": "Pictures of nature and places, like hills, rivers and villages.",
+"Abstract Art": "Art with shapes and colours that does not copy real things.",
+"Modern Art": "New-style art that breaks old rules and tries fresh ideas.",
+"Contemporary Art": "Art made in today's style by living artists.",
+"Digital Art": "Art created on a computer, tablet or phone.",
+"Pixel Art": "Pictures made from many small square dots, like old video games.",
+"3D Art": "Art that looks like it has depth and comes out of the picture.",
+"Human / Figure Art": "Artwork of the human body, pose and movement.",
+"Stone Art": "Art made with stone, carved or painted on stone.",
+"Wood Art": "Art made with wood, carved or painted on wood.",
+"Metal Art": "Art made with metal, shaped, carved or welded.",
+"Glass Art": "Art made with glass, painted, cut or shaped.",
+"Sand Art": "Art made with sand, using coloured sand to form pictures.",
+"Shadow Art": "Sunlight focused through a lens to burn and draw pictures on wood.",
+"Blood Art": "Art made using blood as the colour, a rare and bold style.",
+"Rangoli Art": "Colourful floor designs made with coloured powder, a festive Indian art.",
+"Mural / Wall Art": "Big paintings made directly on a wall.",
+"Graffiti / Street Art": "Bold spray-paint art made on walls and streets.",
+"Tattoo Design": "Designs created to be tattooed on the skin.",
+"Mehendi Art": "Henna designs drawn on hands and feet for weddings and festivals.",
+"Calligraphy Art": "Beautiful, artistic handwriting and lettering.",
+"Caricature Art": "Funny drawings that make a person's features look bigger for humour.",
+"Cartoon / Anime Art": "Cartoon and Japanese anime style characters and scenes.",
+"Miniature Art": "Very small, detailed paintings made with fine brush work.",
+"Resin Art": "Glossy art made by pouring liquid resin that hardens like glass.",
+"Clay / Pottery Art": "Art made with clay, shaped by hand and baked hard.",
+"Paper Quilling Art": "Art made by rolling and shaping thin strips of paper.",
+"Origami Art": "Art made by folding paper into shapes, without cutting or glue.",
+"Fabric / Textile Art": "Art made on cloth, painted, printed or stitched.",
+"Embroidery Art": "Pictures and designs stitched on cloth with needle and thread.",
+"Warli Art": "Tribal art from Maharashtra with simple white figures on mud walls.",
+"Madhubani Art": "Colourful folk painting from Bihar with fine lines and nature themes.",
+"Tanjore Painting": "Rich South Indian painting with gold foil and bright colours, often of gods.",
+"Kalamkari Art": "Hand-painted or block-printed cloth art from Andhra Pradesh.",
+"Phad Painting": "Long scroll paintings from Rajasthan that tell folk stories.",
+"Gond Art": "Tribal art from central India with dots, trees and animals.",
+"Pattachitra Art": "Detailed cloth painting from Odisha and West Bengal with mythological stories.",
+"Indian Miniature Painting": "Small, detailed traditional Indian paintings of kings, courts and stories.",
+"Tribal Art": "Art of tribal communities, showing their life, nature and beliefs.",
+"Folk Art": "Traditional art of village people, simple and full of local culture.",
+"Religious / Spiritual Art": "Art of gods, temples and spiritual themes.",
+"Nature Art": "Pictures of trees, flowers, mountains and the natural world.",
+"Animal Art": "Pictures of animals, birds and pets.",
+"Architecture Art": "Pictures of buildings, temples, houses and city views.",
+"Still Life Art": "Pictures of objects like fruits, flowers and vessels kept in one place.",
+"Fantasy Art": "Imaginary worlds with magic, dragons and dream-like scenes.",
+"Surreal Art": "Dream-like art where strange things appear in impossible ways.",
+"Pop Art": "Bright, bold art inspired by ads, comics and famous faces.",
+"Traditional Art": "Art made in old, classic styles passed down for generations.",
+"Paint Art": "General paintings made with paint in any style.",
+}
 
 DEFAULT_IMAGE = "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800"
 ORDER_FLOW = ["Placed","Confirmed","Packed","Shipped","Delivered"]
@@ -115,7 +179,8 @@ def init_db():
 @app.context_processor
 def inject():
     cart = session.get("cart", {})
-    return {"categories": CATEGORIES, "cart_count": sum(cart.values())}
+    return {"categories": CATEGORIES, "category_descriptions": CATEGORY_DESCRIPTIONS,
+            "cart_count": sum(cart.values())}
 
 def cart_items():
     con = db(); items = []; subtotal = 0

@@ -12,6 +12,7 @@
 <option value="rating" {% if sort=='rating' %}selected{% endif %}>Rating</option></select></label>
 <button class="btn">Apply Filters</button></form></aside>
 <section class="panel grow"><h2>{{ cat or 'All Artworks' }} <span class="muted">({{ paintings|length }} items)</span></h2>
+{% if cat and category_descriptions.get(cat) %}<p class="category-desc">{{ category_descriptions[cat] }}</p>{% endif %}
 {% if paintings %}<div class="grid">{% for p in paintings %}{% include "_card.html" %}{% endfor %}</div>
 {% else %}<p class="empty">No art in this category yet. It will appear here once an artist posts it.</p>{% endif %}</section></div>
 {% endblock %}

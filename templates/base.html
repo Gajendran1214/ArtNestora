@@ -28,7 +28,7 @@
   </nav>
 </header>
 <div class="catstrip"><a href="/gallery">All Art</a>
-{% for c in categories %}<a href="/gallery?category={{ c|urlencode }}">{{ c }}</a>{% endfor %}</div>
+{% for c in categories %}<a href="/gallery?category={{ c|urlencode }}" title="{{ category_descriptions.get(c, '') }}">{{ c }}</a>{% endfor %}</div>
 <main>{% block content %}{% endblock %}</main>
 <footer><img class="footer-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives">
 <div class="footer-tag">Where Art Lives</div>

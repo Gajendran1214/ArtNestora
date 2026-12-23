@@ -296,3 +296,5 @@ footer .footer-tag{font-size:11px;letter-spacing:4px;text-transform:uppercase;co
   *{transition:none!important;animation:none!important}
   html{scroll-behavior:auto}
 }
+
+.category-desc{color:#bcd7f5;font-size:15px;line-height:1.7;margin:-4px 0 16px;max-width:720px}
