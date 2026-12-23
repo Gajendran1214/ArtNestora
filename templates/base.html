@@ -8,10 +8,11 @@
 <meta name="theme-color" content="#0a0e17">
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="stylesheet" href="/static/style.css"></head><body>
+<div id="splash" role="dialog" aria-modal="true" aria-label="ArtNestora"><video id="splash-video" src="/static/splash.mp4" autoplay muted playsinline preload="auto"></video><div id="splash-fallback-logo"><img id="splash-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives"></div><button id="splash-skip" type="button">Skip</button></div>
 <header class="topbar">
   <a class="logo" href="/" aria-label="ArtNestora home"><img class="logo-img" src="/static/logo.png" alt="ArtNestora - Where Art Lives"></a>
   <form class="search" action="/gallery" method="get">
-    <input name="q" placeholder="Search paintings, artists, art types..." value="{{ q|default('') }}">
+    <input name="q" class="search-suggest-input" autocomplete="off" {% if session.user %}data-suggest="1"{% endif %} placeholder="Search paintings, artists, art types..." value="{{ q|default('') }}">
     <button type="submit">Search</button>
   </form>
   <nav class="topnav">
@@ -19,7 +20,7 @@
       <span>Hi, {{ session.user }} ({{ session.role }})</span>
       {% if session.role=='admin' %}<a href="/admin">Admin</a>{% endif %}
       {% if session.role in ['artist','admin'] %}<a href="/add-painting">Sell Art</a><a href="/artist-earnings">My Earnings</a><a href="/live/create">Go Live</a>{% endif %}
-      <a href="/my-orders">My Orders</a><a href="/chat">Chat</a><a href="/logout">Logout</a>
+      <a href="/my-orders">My Orders</a><a href="/wishlist" aria-label="Wishlist">&#10084;{% if wishlist_count %} <b class="badge">{{ wishlist_count }}</b>{% endif %}</a><a href="/notifications" aria-label="Notifications">&#128276;{% if unread_notifications %} <b class="badge">{{ unread_notifications }}</b>{% endif %}</a><a href="/profile">Account</a><a href="/chat">Chat</a><a href="/logout">Logout</a>
     {% else %}
       <a class="login-btn" href="/login">Sign In</a><a href="/register">Create Account</a>
     {% endif %}
@@ -33,6 +34,101 @@
 <footer><img class="footer-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives">
 <div class="footer-tag">Where Art Lives</div>
 <div><b>ArtNestora</b> - Hand-drawn paintings, custom art, live artist sessions</div>
-<div><a href="/gallery">Gallery</a> | <a href="/live">Live Sessions</a> | <a href="/return-policy">Return Policy</a> | <a href="/my-orders">My Orders</a></div>
+<div><a href="/gallery">Gallery</a> | <a href="/live">Live Sessions</a> | <a href="/return-policy">Return Policy</a> | <a href="/my-orders">My Orders</a> | <a href="/help">Help &amp; Support</a></div>
 <div>Safe payment via Razorpay / Cash on Delivery. ArtNestora does not store your card details.</div></footer>
+
+<nav class="bottomnav">
+<a href="/"><span>&#127968;</span>Home</a><a href="/gallery"><span>&#128444;</span>Gallery</a>
+<a href="/live"><span>&#9654;</span>Live</a>
+<a href="/wishlist"><span>&#10084;</span>Wishlist{% if wishlist_count %} <b class="badge">{{ wishlist_count }}</b>{% endif %}</a>
+<a href="/cart"><span>&#128722;</span>Cart{% if cart_count %} <b class="badge">{{ cart_count }}</b>{% endif %}</a>
+<a href="/profile"><span>&#128100;</span>Account</a></nav>
+<script>
+(function(){
+  var splash=document.getElementById("splash");
+  if(splash){
+    if(sessionStorage.getItem("artnestora-splash")){splash.remove();}
+    else{
+      var video=document.getElementById("splash-video"),done=false;
+      /* Site behind the splash is not interactive until the animation is done. */
+      var locked=[];
+      Array.prototype.forEach.call(document.body.children,function(el){
+        if(el!==splash&&el.tagName!=="SCRIPT"){try{el.inert=true;locked.push(el);}catch(e){}}});
+      document.body.style.overflow="hidden";
+      function closeSplash(){if(done)return;done=true;
+        sessionStorage.setItem("artnestora-splash","1");
+        try{video.pause();}catch(e){}
+        locked.forEach(function(el){try{el.inert=false;}catch(e){}});
+        document.body.style.overflow="";
+        splash.classList.add("splash-hide");
+        setTimeout(function(){splash.remove();},450);}
+      function fallbackSplash(){if(done)return;
+        splash.classList.add("splash-fallback");setTimeout(closeSplash,1600);}
+      /* Autoplay immediately on first load: animation first, then the site. */
+      video.muted=true;
+      setTimeout(closeSplash,5500);
+      var playPromise=video.play();
+      if(playPromise&&playPromise.catch){playPromise.catch(fallbackSplash);}
+      video.addEventListener("ended",closeSplash);
+      video.addEventListener("error",fallbackSplash);
+      document.getElementById("splash-skip").addEventListener("click",function(e){
+        e.stopPropagation();closeSplash();});
+      splash.addEventListener("click",closeSplash);
+      document.addEventListener("keydown",function(e){
+        if(!done&&e.key==="Escape")closeSplash();});
+    }
+  }
+})();
+</script>
+<script>
+(function(){
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  document.querySelectorAll(".search-suggest-input[data-suggest]").forEach(function(input){
+    var parent=input.parentElement;
+    if(getComputedStyle(parent).position==="static"){parent.style.position="relative";}
+    var box=document.createElement("div");box.className="suggest-box";box.style.display="none";
+    parent.appendChild(box);
+    var items=[],active=-1,timer=null;
+    function hide(){box.style.display="none";active=-1;}
+    function highlight(){box.querySelectorAll(".suggest-item").forEach(function(el,i){el.classList.toggle("active",i===active);});}
+    function render(data){
+      items=[];
+      var html="";
+      if(data.categories&&data.categories.length){
+        html+='<div class="suggest-head">Art Types</div>';
+        data.categories.forEach(function(c){items.push(c.url);
+          html+='<a class="suggest-item" href="'+esc(c.url)+'"><span class="suggest-name">'+esc(c.name)+'</span>'+(c.description?'<span class="suggest-desc">'+esc(c.description)+'</span>':"")+'</a>';});
+      }
+      if(data.paintings&&data.paintings.length){
+        html+='<div class="suggest-head">Paintings</div>';
+        data.paintings.forEach(function(p){items.push(p.url);
+          html+='<a class="suggest-item" href="'+esc(p.url)+'"><span class="suggest-name">'+esc(p.name)+'</span><span class="suggest-desc">'+esc(p.category)+(p.artist?" by "+esc(p.artist):"")+'</span></a>';});
+      }
+      if(!items.length){hide();return;}
+      box.innerHTML=html;box.style.display="block";active=-1;
+    }
+    input.addEventListener("input",function(){
+      clearTimeout(timer);
+      var q=input.value.trim();
+      if(!q){hide();return;}
+      timer=setTimeout(function(){
+        fetch("/api/search-suggestions?q="+encodeURIComponent(q),{headers:{"Accept":"application/json"}})
+          .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+          .then(function(data){if(input.value.trim()===q)render(data);})
+          .catch(hide);
+      },150);
+    });
+    input.addEventListener("keydown",function(e){
+      if(box.style.display==="none")return;
+      if(e.key==="ArrowDown"){e.preventDefault();active=Math.min(active+1,items.length-1);highlight();}
+      else if(e.key==="ArrowUp"){e.preventDefault();active=Math.max(active-1,-1);highlight();}
+      else if(e.key==="Enter"&&active>=0){e.preventDefault();window.location.href=items[active];}
+      else if(e.key==="Escape"){hide();}
+    });
+    input.addEventListener("blur",function(){setTimeout(hide,180);});
+    input.addEventListener("focus",function(){if(box.innerHTML&&input.value.trim())box.style.display="block";});
+    document.addEventListener("click",function(e){if(!parent.contains(e.target))hide();});
+  });
+})();
+</script>
 </body></html>

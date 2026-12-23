@@ -47,6 +47,18 @@ Sale Rs.{{ x.price * x.qty }} | Commission Rs.{{ x.commission_amount }} | Artist
 {% else %}<p class="muted">No custom requests.</p>{% endfor %}
 <h2>Paintings ({{ paintings|length }})</h2>
 {% for p in paintings %}<div class="row"><a href="/product/{{ p.id }}">{{ p.name }}</a> - {{ p.category }} - Rs.{{ p.price }} by {{ p.artist }}</div>{% endfor %}
+<h2>Coupons ({{ coupons|length }})</h2>
+<div class="row" style="display:block"><b>Create Coupon</b>
+<form method="post" action="/admin/coupon">
+<label>Coupon code<input name="code" required placeholder="Example: WELCOME10"></label>
+<label>Discount percent<input name="percent" type="number" min="1" max="90" required></label>
+<label>Minimum order (Rs.)<input name="min_order" type="number" min="0" value="0"></label>
+<button class="btn small">Create Coupon</button></form></div>
+{% for c in coupons %}<div class="row"><b>{{ c.code }}</b> - {{ c.percent }}% off - minimum Rs.{{ c.min_order }} -
+<b>{{ 'Active' if c.active else 'Inactive' }}</b>
+<form method="post" action="/admin/coupon/{{ c.id }}/toggle" style="display:inline">
+<button class="btn small">{{ 'Deactivate' if c.active else 'Activate' }}</button></form></div>
+{% else %}<p class="muted">No coupons yet. Create one above for customers to use at checkout.</p>{% endfor %}
 <h2>Admin Account Settings</h2>
 <div class="row" style="display:block"><b>Create Another Admin</b>
 <p class="muted">There is no admin option on the public Create Account page. Only an existing admin can create a new admin.</p>

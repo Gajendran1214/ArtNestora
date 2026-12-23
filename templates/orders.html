@@ -3,7 +3,7 @@
 <div class="summary" style="margin-bottom:14px">
 <b>Order {{ o.order_code }}</b> - {{ o.created }} - <b>{{ o.status }}</b><br>
 {% for i in row['items'] %}{{ i.painting_name }} ({{ i.artist }}) x {{ i.qty }} - Rs.{{ i.price*i.qty }} [{{ i.art_type }}]<br>{% endfor %}
-Total: <b>Rs.{{ o.total }}</b> (Delivery Rs.{{ o.delivery_charge }}) - {{ o.payment_method }} / {{ o.payment_status }}<br>
+Total: <b>Rs.{{ o.total }}</b> (Delivery Rs.{{ o.delivery_charge }}{% if o.discount %}, Coupon {{ o.coupon_code }} -Rs.{{ o.discount }}{% endif %}) - {{ o.payment_method }} / {{ o.payment_status }}<br>
 <span class="muted">Delivery: {{ o.name }}, {{ o.address }}, {{ o.city }}, {{ o.state }} - {{ o.pincode }} - {{ o.phone }}</span>
 {% if o.status != 'Cancelled' %}<div class="timeline">
 {% for s in flow %}<span class="{{ 'done' if loop.index0 <= row.step }}">{{ s }}</span>{% endfor %}</div>{% endif %}

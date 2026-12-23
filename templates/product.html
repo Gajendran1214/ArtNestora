@@ -2,7 +2,7 @@
 <div class="product-layout"><div class="panel"><img class="big-img" src="{{ p.image }}" alt="{{ p.name }}"></div>
 <div class="panel grow"><h1>{{ p.name }}</h1>
 <div class="muted">{{ p.category }} - Artist: <b>{{ p.artist }}</b>{% if artist_user and artist_user.status=="approved" %} - Verified Artist{% if delivered_orders < 5 %} - New Artist ({{ delivered_orders }}/5 orders){% endif %}{% endif %}</div>
-<div class="rating">{{ '%.1f'|format(p.rating) if p.rating else 'New artwork' }} star</div>
+<div class="rating">{% if p.review_count %}{{ '%.1f'|format(p.avg_rating) }} &#9733; average from {{ p.review_count }} review{{ 's' if p.review_count != 1 }}{% else %}New artwork - no reviews yet{% endif %}</div>
 <div class="price big">Rs.{{ p.price }}{% if p.mrp and p.mrp > p.price %} <s>Rs.{{ p.mrp }}</s> <span class="off">{{ ((p.mrp-p.price)*100//p.mrp) }}% off</span>{% endif %}</div>
 <p>{{ p.description }}</p>
 <table class="spec">
@@ -17,9 +17,33 @@
 <label>Qty <input name="qty" type="number" value="1" min="1" style="width:60px"></label>
 <button class="btn yellow" type="submit">Add to Cart</button>
 <button class="btn orange" type="submit" name="buy_now" value="1">Buy Now</button></form>
+<form method="post" action="/wishlist/toggle/{{ p.id }}" style="display:inline">
+<input type="hidden" name="next" value="/product/{{ p.id }}">
+<button class="btn white" type="submit">{{ '&#10084; Saved in Wishlist' if p.id in wishlist_ids else '&#9825; Add to Wishlist' }}</button></form>
+<button class="btn white" type="button" id="share-btn">Share</button> <span id="share-msg" class="muted"></span>
 <a class="btn white" href="/custom-order/{{ p.id }}">Order custom art from this artist</a>
 <p class="muted">Safe payment: Razorpay (UPI/Card/Net Banking) or Cash on Delivery. ArtNestora does not store your card details.</p>
 </div></div>
+<section class="panel"><h2>Ratings &amp; Reviews</h2>
+{% if reviews %}{% for r in reviews %}<div class="row" style="display:block">
+<b>{{ r.rating }} &#9733;</b> by {{ r.reviewer or 'Customer' }} <span class="muted">{{ r.created }}</span>
+{% if r.review %}<br>{{ r.review }}{% endif %}</div>{% endfor %}
+{% else %}<p class="muted">No reviews yet for this artwork.</p>{% endif %}
+{% if can_review %}<h3>{{ 'Update Your Review' if my_review else 'Rate This Artwork' }}</h3>
+<form method="post" action="/product/{{ p.id }}/review">
+<label>Your Rating<select name="rating" required>
+{% for n in [5,4,3,2,1] %}<option value="{{ n }}" {% if my_review and my_review.rating==n %}selected{% endif %}>{{ n }} star{{ 's' if n != 1 }}</option>{% endfor %}</select></label>
+<label>Your Review<textarea name="review" rows="3" placeholder="How was the artwork and delivery?">{{ my_review.review if my_review else '' }}</textarea></label>
+<button class="btn">Submit Review</button></form>
+{% elif session.user %}<p class="muted">You can write a review after your order for this artwork is delivered.</p>{% endif %}
+</section>
 {% if related %}<section class="panel"><h2>Similar Art</h2><div class="grid">{% for p in related %}{% include "_card.html" %}{% endfor %}</div></section>{% endif %}
-<script>function checkPin(){fetch('/pincode-check?pincode='+document.getElementById('pin').value).then(r=>r.json()).then(d=>document.getElementById('pinmsg').textContent=d.message);}</script>
+<script>
+document.getElementById('share-btn').addEventListener('click',function(){
+  var url=window.location.href,msg=document.getElementById('share-msg');
+  if(navigator.share){navigator.share({title:document.title,url:url}).catch(function(){});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){msg.textContent='Link copied.';});}
+  else{msg.textContent=url;}
+});
+function checkPin(){fetch('/pincode-check?pincode='+document.getElementById('pin').value).then(r=>r.json()).then(d=>document.getElementById('pinmsg').textContent=d.message);}</script>
 {% endblock %}

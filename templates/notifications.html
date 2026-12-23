@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}<section class="panel"><h1>Notifications</h1>
+{% if notifications %}{% for n in notifications %}
+<div class="row {{ 'notif-unread' if not n.is_read }}" style="display:block">
+<b>{{ n.title }}</b> <span class="muted">{{ n.created }}</span>
+{% if n.body %}<br>{{ n.body }}{% endif %}
+{% if n.link %}<br><a href="{{ n.link }}">View</a>{% endif %}</div>{% endfor %}
+{% else %}<p class="empty">No notifications yet. Order and account updates will appear here.</p>{% endif %}
+</section>{% endblock %}

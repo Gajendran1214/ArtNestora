@@ -6,17 +6,21 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "gaja-artnestora-secret")
 
 CATEGORIES = [
-"Pencil Art","Pen & Ink Art","Charcoal Art","Watercolor Art","Oil Painting","Acrylic Art",
-"Gouache Art","Pastel Art","Portrait Art","Custom Portrait","Landscape Art","Abstract Art",
-"Modern Art","Contemporary Art","Digital Art","Pixel Art","3D Art","Human / Figure Art",
-"Stone Art","Wood Art","Metal Art","Glass Art","Sand Art","Shadow Art","Blood Art","Rangoli Art",
-"Mural / Wall Art","Graffiti / Street Art","Tattoo Design","Mehendi Art","Calligraphy Art",
-"Caricature Art","Cartoon / Anime Art","Miniature Art","Resin Art","Clay / Pottery Art",
-"Paper Quilling Art","Origami Art","Fabric / Textile Art","Embroidery Art","Warli Art",
-"Madhubani Art","Tanjore Painting","Kalamkari Art","Phad Painting","Gond Art",
-"Pattachitra Art","Indian Miniature Painting","Tribal Art","Folk Art",
-"Religious / Spiritual Art","Nature Art","Animal Art","Architecture Art","Still Life Art",
-"Fantasy Art","Surreal Art","Pop Art","Traditional Art","Paint Art"]
+"3D Art","Abstract Art","Acrylic Art","Animal Art",
+"Architecture Art","Blood Art","Calligraphy Art","Caricature Art",
+"Cartoon / Anime Art","Charcoal Art","Clay / Pottery Art","Contemporary Art",
+"Custom Portrait","Digital Art","Embroidery Art","Fabric / Textile Art",
+"Fantasy Art","Folk Art","Glass Art","Gond Art",
+"Gouache Art","Graffiti / Street Art","Human / Figure Art","Indian Miniature Painting",
+"Kalamkari Art","Landscape Art","Madhubani Art","Mehendi Art",
+"Metal Art","Miniature Art","Modern Art","Mural / Wall Art",
+"Nature Art","Oil Painting","Origami Art","Paint Art",
+"Paper Quilling Art","Pastel Art","Pattachitra Art","Pen & Ink Art",
+"Pencil Art","Phad Painting","Pixel Art","Pop Art",
+"Portrait Art","Rangoli Art","Religious / Spiritual Art","Resin Art",
+"Sand Art","Shadow Art","Still Life Art","Stone Art",
+"Surreal Art","Tanjore Painting","Tattoo Design","Traditional Art",
+"Tribal Art","Warli Art","Watercolor Art","Wood Art",]
 
 # Short plain-English meaning of every art type, shown to customers.
 CATEGORY_DESCRIPTIONS = {
@@ -113,6 +117,7 @@ SCHEMA = {
     ("landmark","TEXT"),("instructions","TEXT"),("subtotal","INTEGER"),
     ("delivery_charge","INTEGER"),("total","INTEGER"),("payment_method","TEXT"),
     ("payment_status","TEXT"),("status","TEXT"),("razorpay_order_id","TEXT"),
+    ("coupon_code","TEXT"),("discount","INTEGER DEFAULT 0"),
     ("created","TEXT"),("delivered_at","TEXT")],
   "order_items": [("order_id","INTEGER"),("painting_id","INTEGER"),("painting_name","TEXT"),
     ("artist","TEXT"),("price","INTEGER"),("qty","INTEGER"),("art_type","TEXT"),
@@ -128,6 +133,17 @@ SCHEMA = {
   "custom_requests": [("user_email","TEXT"),("painting_id","INTEGER"),("artist","TEXT"),
     ("details","TEXT"),("size","TEXT"),("budget","INTEGER"),
     ("status","TEXT DEFAULT 'Requested'"),("created","TEXT")],
+  "wishlist": [("user_email","TEXT"),("painting_id","INTEGER"),("created","TEXT")],
+  "notifications": [("user_email","TEXT"),("title","TEXT"),("body","TEXT"),
+    ("link","TEXT"),("is_read","INTEGER DEFAULT 0"),("created","TEXT")],
+  "addresses": [("user_email","TEXT"),("name","TEXT"),("phone","TEXT"),
+    ("address","TEXT"),("city","TEXT"),("state","TEXT"),("pincode","TEXT"),
+    ("landmark","TEXT"),("created","TEXT")],
+  "reviews": [("user_email","TEXT"),("painting_id","INTEGER"),("order_id","INTEGER"),
+    ("rating","INTEGER"),("review","TEXT"),("created","TEXT")],
+  "coupons": [("code","TEXT UNIQUE"),("percent","INTEGER"),("min_order","INTEGER DEFAULT 0"),
+    ("active","INTEGER DEFAULT 1"),("created","TEXT")],
+  "recently_viewed": [("user_email","TEXT"),("painting_id","INTEGER"),("viewed_at","TEXT")],
 }
 
 def init_db():
@@ -165,6 +181,10 @@ def init_db():
     con.execute("UPDATE returns SET status=COALESCE(NULLIF(status,''),'Requested')")
     con.execute("UPDATE custom_requests SET status=COALESCE(NULLIF(status,''),'Requested'),"
                 " budget=COALESCE(budget,0)")
+    con.execute("UPDATE notifications SET is_read=COALESCE(is_read,0)")
+    con.execute("UPDATE coupons SET percent=COALESCE(percent,0), min_order=COALESCE(min_order,0),"
+                " active=COALESCE(active,1)")
+    con.execute("UPDATE orders SET discount=COALESCE(discount,0)")
     for idx, table, col in [("idx_users_email","users","email"),
                             ("idx_orders_code","orders","order_code")]:
         try:
@@ -176,11 +196,35 @@ def init_db():
                     ("Admin","admin@painting.com","admin123","admin","approved"))
     con.commit(); con.close()
 
+PAINTING_SELECT = """SELECT p.*, COALESCE(r.avg_rating,0) AS avg_rating,
+    COALESCE(r.review_count,0) AS review_count FROM paintings p
+    LEFT JOIN (SELECT painting_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
+               FROM reviews GROUP BY painting_id) r ON r.painting_id=p.id"""
+
+def notify(con, email, title, body="", link=""):
+    if email:
+        con.execute("INSERT INTO notifications(user_email,title,body,link,is_read,created)"
+                    " VALUES(?,?,?,?,0,?)", (email, title, body, link, now()))
+
+def notify_admins(con, title, body="", link="/admin"):
+    for a in con.execute("SELECT email FROM users WHERE role='admin'").fetchall():
+        notify(con, a["email"], title, body, link)
+
 @app.context_processor
 def inject():
     cart = session.get("cart", {})
+    wishlist_count = unread = 0; wishlist_ids = set()
+    if session.get("email"):
+        con = db()
+        rows = con.execute("SELECT painting_id FROM wishlist WHERE user_email=?",
+                           (session["email"],)).fetchall()
+        wishlist_ids = {r["painting_id"] for r in rows}; wishlist_count = len(rows)
+        unread = con.execute("SELECT COUNT(*) c FROM notifications WHERE user_email=? AND is_read=0",
+                             (session["email"],)).fetchone()["c"]
+        con.close()
     return {"categories": CATEGORIES, "category_descriptions": CATEGORY_DESCRIPTIONS,
-            "cart_count": sum(cart.values())}
+            "cart_count": sum(cart.values()), "wishlist_count": wishlist_count,
+            "wishlist_ids": wishlist_ids, "unread_notifications": unread}
 
 def cart_items():
     con = db(); items = []; subtotal = 0
@@ -196,7 +240,7 @@ def cart_items():
 @app.before_request
 def require_account_first():
     # The account screen must appear first when the app opens.
-    public = {"login","register","artist_verification","return_policy","robots","sitemap","static","payment_verify"}
+    public = {"login","register","artist_verification","return_policy","robots","sitemap","static","payment_verify","help"}
     if request.endpoint in public or session.get("user"):
         return None
     return redirect(url_for("login", next=request.path))
@@ -204,32 +248,59 @@ def require_account_first():
 @app.route("/")
 def home():
     con = db()
-    paintings = con.execute("SELECT * FROM paintings ORDER BY id DESC LIMIT 12").fetchall()
+    paintings = con.execute(PAINTING_SELECT + " ORDER BY p.id DESC LIMIT 12").fetchall()
     sessions = con.execute("SELECT * FROM live_sessions ORDER BY session_time LIMIT 4").fetchall()
+    recent = []
+    if session.get("email"):
+        recent = con.execute(PAINTING_SELECT.replace("FROM paintings p", """FROM recently_viewed rv
+            JOIN paintings p ON p.id=rv.painting_id""") +
+            " WHERE rv.user_email=? ORDER BY rv.viewed_at DESC, rv.id DESC LIMIT 8",
+            (session["email"],)).fetchall()
     con.close()
-    return render_template("home.html", paintings=paintings, sessions=sessions)
+    return render_template("home.html", paintings=paintings, sessions=sessions, recent=recent)
 
 @app.route("/gallery")
 def gallery():
     cat = request.args.get("category",""); q = request.args.get("q","")
     sort = request.args.get("sort","new"); max_price = request.args.get("max_price","")
-    sql = "SELECT * FROM paintings WHERE category LIKE ? AND (name LIKE ? OR artist LIKE ? OR category LIKE ?)"
+    min_price = request.args.get("min_price",""); art_type = request.args.get("art_type","")
+    sql = PAINTING_SELECT + (" WHERE p.category LIKE ? AND (p.name LIKE ? OR p.artist LIKE ?"
+                             " OR p.category LIKE ?)")
     args = ["%"+cat+"%","%"+q+"%","%"+q+"%","%"+q+"%"]
+    if min_price.isdigit():
+        sql += " AND p.price>=?"; args.append(int(min_price))
     if max_price.isdigit():
-        sql += " AND price<=?"; args.append(int(max_price))
-    sql += {"price_low":" ORDER BY price ASC","price_high":" ORDER BY price DESC",
-            "rating":" ORDER BY rating DESC"}.get(sort, " ORDER BY id DESC")
+        sql += " AND p.price<=?"; args.append(int(max_price))
+    if art_type in ("ready","custom"):
+        sql += " AND p.art_type=?"; args.append(art_type)
+    sql += {"price_low":" ORDER BY p.price ASC","price_high":" ORDER BY p.price DESC",
+            "rating":" ORDER BY avg_rating DESC, review_count DESC"}.get(sort, " ORDER BY p.id DESC")
     con = db(); paintings = con.execute(sql, args).fetchall(); con.close()
-    return render_template("gallery.html", paintings=paintings, cat=cat, q=q, sort=sort, max_price=max_price)
+    return render_template("gallery.html", paintings=paintings, cat=cat, q=q, sort=sort,
+                           max_price=max_price, min_price=min_price, art_type=art_type)
 
 @app.route("/product/<int:painting_id>")
 def product(painting_id):
     con = db()
-    p = con.execute("SELECT * FROM paintings WHERE id=?", (painting_id,)).fetchone()
-    related = []
+    p = con.execute(PAINTING_SELECT + " WHERE p.id=?", (painting_id,)).fetchone()
+    related = []; reviews = []; can_review = False; my_review = None
     if p:
-        related = con.execute("SELECT * FROM paintings WHERE category=? AND id!=? LIMIT 4",
+        related = con.execute(PAINTING_SELECT + " WHERE p.category=? AND p.id!=? LIMIT 4",
                               (p["category"], painting_id)).fetchall()
+        reviews = con.execute("SELECT r.*, u.name reviewer FROM reviews r"
+            " LEFT JOIN users u ON u.email=r.user_email WHERE r.painting_id=? ORDER BY r.id DESC",
+            (painting_id,)).fetchall()
+        if session.get("email"):
+            con.execute("DELETE FROM recently_viewed WHERE user_email=? AND painting_id=?",
+                        (session["email"], painting_id))
+            con.execute("INSERT INTO recently_viewed(user_email,painting_id,viewed_at) VALUES(?,?,?)",
+                        (session["email"], painting_id, now()))
+            can_review = bool(con.execute("""SELECT 1 FROM orders o JOIN order_items oi
+                ON oi.order_id=o.id WHERE o.user_email=? AND oi.painting_id=?
+                AND o.status='Delivered'""", (session["email"], painting_id)).fetchone())
+            my_review = con.execute("SELECT * FROM reviews WHERE user_email=? AND painting_id=?",
+                                    (session["email"], painting_id)).fetchone()
+            con.commit()
     artist_user = None; delivered_orders = 0
     if p:
         artist_user = con.execute("SELECT * FROM users WHERE email=?", (p["artist_email"],)).fetchone()
@@ -239,7 +310,9 @@ def product(painting_id):
     con.close()
     if not p: return "Painting not found", 404
     delivery_date = (datetime.now() + timedelta(days=p["delivery_days"] or 5)).strftime("%d %b %Y")
-    return render_template("product.html", p=p, related=related, delivery_date=delivery_date, artist_user=artist_user, delivered_orders=delivered_orders)
+    return render_template("product.html", p=p, related=related, delivery_date=delivery_date,
+                           artist_user=artist_user, delivered_orders=delivered_orders,
+                           reviews=reviews, can_review=can_review, my_review=my_review)
 
 @app.route("/pincode-check")
 def pincode_check():
@@ -247,6 +320,28 @@ def pincode_check():
     if len(pin) == 6 and pin.isdigit():
         return jsonify(ok=True, message=f"Delivery available to {pin}. Estimated 3-7 days.")
     return jsonify(ok=False, message="Enter a correct 6-digit pincode.")
+
+@app.route("/api/search-suggestions")
+def search_suggestions():
+    q = request.args.get("q", "").strip()
+    if not q:
+        return jsonify(categories=[], paintings=[])
+    ql = q.lower()
+    prefix = [c for c in CATEGORIES if c.lower().startswith(ql)]
+    contains = [c for c in CATEGORIES if ql in c.lower() and c not in prefix]
+    cat_results = [{"name": c, "description": CATEGORY_DESCRIPTIONS.get(c, ""),
+                    "url": "/gallery?category=" + c.replace(" ", "%20").replace("&", "%26").replace("/", "%2F")}
+                   for c in (prefix + contains)[:8]]
+    like_q = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    con = db()
+    rows = con.execute(
+        "SELECT id, name, artist, category FROM paintings WHERE name LIKE ? ESCAPE '\\' "
+        "ORDER BY CASE WHEN lower(name) LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, name COLLATE NOCASE LIMIT 6",
+        ("%" + like_q + "%", like_q.lower() + "%")).fetchall()
+    con.close()
+    painting_results = [{"id": r["id"], "name": r["name"], "artist": r["artist"] or "",
+                         "category": r["category"] or "", "url": f"/product/{r['id']}"} for r in rows]
+    return jsonify(categories=cat_results, paintings=painting_results)
 
 # ---------- Auth ----------
 @app.route("/register", methods=["GET","POST"])
@@ -352,6 +447,7 @@ def admin():
           JOIN orders o ON o.id=oi.order_id WHERE o.status!='Cancelled'""").fetchone()["t"],
       "payout_pending": con.execute("""SELECT COALESCE(SUM(oi.artist_amount),0) t FROM order_items oi
           JOIN orders o ON o.id=oi.order_id WHERE o.status='Delivered' AND oi.payout_status='Pending'""").fetchone()["t"],
+      "coupons": con.execute("SELECT * FROM coupons ORDER BY id DESC").fetchall(),
       "payouts": con.execute("""SELECT oi.*,o.order_code,o.status order_status FROM order_items oi
           JOIN orders o ON o.id=oi.order_id WHERE o.status!='Cancelled' ORDER BY oi.id DESC""").fetchall()}
     con.close()
@@ -394,19 +490,31 @@ def admin_artist_decision(user_id, decision):
     con = db()
     con.execute("UPDATE users SET status=?,admin_note=?,verified_at=? WHERE id=? AND role='artist'",
         (status, request.form.get("admin_note",""), now() if status=="approved" else "", user_id))
+    artist = con.execute("SELECT email FROM users WHERE id=?", (user_id,)).fetchone()
+    msgs = {"approved": ("Artist Account Approved", "Your artist account is approved. You can now sign in and sell your art."),
+            "rejected": ("Artist Account Rejected", "Your artist account was not approved. You can submit new proof on the verification page."),
+            "more_proof": ("More Proof Needed", "The admin needs more proof for your artist verification.")}
+    if artist and status in msgs:
+        notify(con, artist["email"], msgs[status][0], msgs[status][1], "/login")
     con.commit(); con.close()
     return redirect(url_for("admin"))
 
 @app.route("/admin/approve/<int:user_id>")
 def approve(user_id):
     if session.get("role") != "admin": return redirect(url_for("login"))
-    con = db(); con.execute("UPDATE users SET status='approved',verified_at=? WHERE id=?", (now(), user_id)); con.commit(); con.close()
+    con = db(); con.execute("UPDATE users SET status='approved',verified_at=? WHERE id=?", (now(), user_id))
+    u = con.execute("SELECT email FROM users WHERE id=?", (user_id,)).fetchone()
+    if u: notify(con, u["email"], "Artist Account Approved", "Your artist account is approved.", "/login")
+    con.commit(); con.close()
     return redirect(url_for("admin"))
 
 @app.route("/admin/reject/<int:user_id>")
 def reject(user_id):
     if session.get("role") != "admin": return redirect(url_for("login"))
-    con = db(); con.execute("UPDATE users SET status='rejected' WHERE id=?", (user_id,)); con.commit(); con.close()
+    con = db(); con.execute("UPDATE users SET status='rejected' WHERE id=?", (user_id,))
+    u = con.execute("SELECT email FROM users WHERE id=?", (user_id,)).fetchone()
+    if u: notify(con, u["email"], "Artist Account Rejected", "Your artist account was not approved.", "/login")
+    con.commit(); con.close()
     return redirect(url_for("admin"))
 
 @app.route("/admin/order-status/<int:order_id>", methods=["POST"])
@@ -418,6 +526,10 @@ def admin_order_status(order_id):
         con.execute("UPDATE orders SET status=?,delivered_at=? WHERE id=?", (status, now(), order_id))
     else:
         con.execute("UPDATE orders SET status=? WHERE id=?", (status, order_id))
+    o = con.execute("SELECT user_email,order_code FROM orders WHERE id=?", (order_id,)).fetchone()
+    if o:
+        notify(con, o["user_email"], f"Order {status}",
+               f"Your order {o['order_code']} is now {status}.", "/my-orders")
     con.commit(); con.close()
     return redirect(url_for("admin"))
 
@@ -425,7 +537,10 @@ def admin_order_status(order_id):
 def admin_return(return_id, decision):
     if session.get("role") != "admin": return redirect(url_for("login"))
     status = "Approved" if decision == "approve" else "Rejected"
-    con = db(); con.execute("UPDATE returns SET status=? WHERE id=?", (status, return_id)); con.commit(); con.close()
+    con = db(); con.execute("UPDATE returns SET status=? WHERE id=?", (status, return_id))
+    r = con.execute("SELECT user_email FROM returns WHERE id=?", (return_id,)).fetchone()
+    if r: notify(con, r["user_email"], f"Return {status}", f"Your return request was {status.lower()}.", "/my-orders")
+    con.commit(); con.close()
     return redirect(url_for("admin"))
 
 @app.route("/admin/payout/<int:item_id>/paid", methods=["POST"])
@@ -505,6 +620,20 @@ def razorpay_create_order(amount_rupees, receipt):
 def checkout():
     if not session.get("user"): return redirect(url_for("login"))
     items, subtotal, delivery, total = cart_items()
+    coupon_code = (request.values.get("coupon_code","") or "").strip().upper()
+    discount = 0; coupon_msg = ""
+    if coupon_code:
+        con = db()
+        c = con.execute("SELECT * FROM coupons WHERE code=? AND active=1", (coupon_code,)).fetchone()
+        con.close()
+        if not c:
+            coupon_msg = "This coupon code is not valid."
+        elif subtotal < (c["min_order"] or 0):
+            coupon_msg = f"This coupon needs a minimum order of Rs.{c['min_order']}."
+        else:
+            discount = round(subtotal * c["percent"] / 100)
+            coupon_msg = f"Coupon {coupon_code} applied: {c['percent']}% off."
+    total = max(subtotal + delivery - discount, 0)
     if request.method == "POST":
         if not items: return redirect(url_for("cart"))
         f = request.form
@@ -515,11 +644,12 @@ def checkout():
         con = db()
         cur = con.execute("""INSERT INTO orders(order_code,user_email,name,phone,email,address,city,
             state,pincode,landmark,instructions,subtotal,delivery_charge,total,payment_method,
-            payment_status,status,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            payment_status,status,created,coupon_code,discount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (code, session["email"], f["name"], f["phone"], f["email"], f["address"], f["city"],
              f["state"], f["pincode"], f.get("landmark",""), f.get("instructions",""),
              subtotal, delivery, total, method,
-             "Pending" if method=="online" else "COD - pay on delivery", "Placed", now()))
+             "Pending" if method=="online" else "COD - pay on delivery", "Placed", now(),
+             coupon_code if discount else "", discount))
         oid = cur.lastrowid
         for it in items:
             p = it["p"]
@@ -531,6 +661,12 @@ def checkout():
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                         (oid, p["id"], p["name"], p["artist"], p["price"], it["qty"], p["art_type"],
                          p["artist_email"], COMMISSION_PERCENT, commission, artist_amount, "Pending"))
+        notify(con, session["email"], "Order Placed",
+               f"Your order {code} has been placed. Total Rs.{total}.", "/my-orders")
+        for it in items:
+            notify(con, it["p"]["artist_email"], "New Order for Your Art",
+                   f"Order {code}: {it['p']['name']} x {it['qty']}.", "/artist-earnings")
+        notify_admins(con, "New Order Placed", f"Order {code} placed. Total Rs.{total}.")
         con.commit(); con.close(); session["cart"] = {}
         if method == "online":
             try:
@@ -548,7 +684,14 @@ def checkout():
             con.commit(); con.close()
             return render_template("order_success.html", code=code, total=total, demo=True)
         return render_template("order_success.html", code=code, total=total, demo=False)
+    con = db()
+    saved_addresses = con.execute("SELECT * FROM addresses WHERE user_email=? ORDER BY id DESC",
+                                  (session["email"],)).fetchall()
+    con.close()
     return render_template("checkout.html", items=items, subtotal=subtotal, delivery=delivery, total=total,
+                           discount=discount, coupon_code=coupon_code if discount else "",
+                           coupon_input=coupon_code, coupon_msg=coupon_msg,
+                           saved_addresses=saved_addresses,
                            razorpay_ready=bool(os.environ.get("RAZORPAY_KEY_ID") and os.environ.get("RAZORPAY_KEY_SECRET")))
 
 @app.route("/payment/verify", methods=["POST"])
@@ -680,6 +823,161 @@ def chat():
         con.close(); return redirect(url_for("chat"))
     messages = con.execute("SELECT * FROM messages WHERE session_id IS NULL ORDER BY id DESC LIMIT 100").fetchall()
     con.close(); return render_template("chat.html", messages=messages)
+
+
+# ---------- Wishlist / Notifications / Profile / Addresses / Reviews / Coupons / Help ----------
+@app.route("/wishlist/toggle/<int:painting_id>", methods=["POST"])
+def wishlist_toggle(painting_id):
+    if not session.get("user"): return redirect(url_for("login"))
+    con = db()
+    existing = con.execute("SELECT id FROM wishlist WHERE user_email=? AND painting_id=?",
+                           (session["email"], painting_id)).fetchone()
+    if existing:
+        con.execute("DELETE FROM wishlist WHERE id=?", (existing["id"],))
+    elif con.execute("SELECT id FROM paintings WHERE id=?", (painting_id,)).fetchone():
+        con.execute("INSERT INTO wishlist(user_email,painting_id,created) VALUES(?,?,?)",
+                    (session["email"], painting_id, now()))
+    con.commit(); con.close()
+    nxt = request.form.get("next","")
+    if nxt.startswith("/") and not nxt.startswith("//"): return redirect(nxt)
+    return redirect(request.referrer or url_for("wishlist"))
+
+@app.route("/wishlist")
+def wishlist():
+    if not session.get("user"): return redirect(url_for("login"))
+    con = db()
+    paintings = con.execute(PAINTING_SELECT.replace("FROM paintings p",
+        "FROM wishlist w JOIN paintings p ON p.id=w.painting_id") +
+        " WHERE w.user_email=? ORDER BY w.id DESC", (session["email"],)).fetchall()
+    con.close()
+    return render_template("wishlist.html", paintings=paintings)
+
+@app.route("/notifications")
+def notifications():
+    if not session.get("user"): return redirect(url_for("login"))
+    con = db()
+    rows = con.execute("SELECT * FROM notifications WHERE user_email=? ORDER BY id DESC",
+                       (session["email"],)).fetchall()
+    con.execute("UPDATE notifications SET is_read=1 WHERE user_email=?", (session["email"],))
+    con.commit(); con.close()
+    return render_template("notifications.html", notifications=rows)
+
+@app.route("/profile", methods=["GET","POST"])
+def profile():
+    if not session.get("user"): return redirect(url_for("login"))
+    con = db()
+    if request.method == "POST":
+        if request.form.get("action") == "password":
+            user = con.execute("SELECT * FROM users WHERE email=? AND password=?",
+                (session["email"], request.form.get("current_password",""))).fetchone()
+            if not user:
+                con.close(); return render_template("message.html", title="Wrong Password",
+                    text="Please enter your current password correctly.")
+            if len(request.form.get("new_password","")) < 8:
+                con.close(); return render_template("message.html", title="Password Short",
+                    text="The new password must be at least 8 characters long.")
+            con.execute("UPDATE users SET password=? WHERE id=?",
+                        (request.form["new_password"], user["id"])); con.commit(); con.close()
+            return render_template("message.html", title="Password Changed",
+                text="Your password has been changed. Please keep it safe.")
+        name = request.form.get("name","").strip()
+        if name:
+            con.execute("UPDATE users SET name=?,phone=? WHERE email=?",
+                        (name, request.form.get("phone","").strip(), session["email"]))
+            con.commit(); session["user"] = name
+        con.close(); return redirect(url_for("profile"))
+    user = con.execute("SELECT * FROM users WHERE email=?", (session["email"],)).fetchone()
+    con.close()
+    return render_template("profile.html", user=user)
+
+@app.route("/addresses", methods=["GET","POST"])
+def addresses():
+    if not session.get("user"): return redirect(url_for("login"))
+    con = db()
+    if request.method == "POST":
+        f = request.form
+        if len(f.get("pincode","")) != 6 or not f["pincode"].isdigit():
+            con.close(); return render_template("message.html", title="Pincode Wrong",
+                text="Please enter a correct 6-digit pincode.")
+        con.execute("""INSERT INTO addresses(user_email,name,phone,address,city,state,pincode,
+            landmark,created) VALUES(?,?,?,?,?,?,?,?,?)""",
+            (session["email"], f["name"], f["phone"], f["address"], f["city"], f["state"],
+             f["pincode"], f.get("landmark",""), now()))
+        con.commit(); con.close(); return redirect(url_for("addresses"))
+    rows = con.execute("SELECT * FROM addresses WHERE user_email=? ORDER BY id DESC",
+                       (session["email"],)).fetchall()
+    con.close()
+    return render_template("addresses.html", addresses=rows)
+
+@app.route("/addresses/delete/<int:address_id>", methods=["POST"])
+def address_delete(address_id):
+    if not session.get("user"): return redirect(url_for("login"))
+    con = db()
+    con.execute("DELETE FROM addresses WHERE id=? AND user_email=?", (address_id, session["email"]))
+    con.commit(); con.close()
+    return redirect(url_for("addresses"))
+
+@app.route("/product/<int:painting_id>/review", methods=["POST"])
+def product_review(painting_id):
+    if not session.get("user"): return redirect(url_for("login"))
+    rating = int(request.form.get("rating") or 0)
+    if rating < 1 or rating > 5:
+        return render_template("message.html", title="Rating Missing",
+            text="Please choose a rating from 1 to 5 stars.")
+    con = db()
+    order = con.execute("""SELECT o.id FROM orders o JOIN order_items oi ON oi.order_id=o.id
+        WHERE o.user_email=? AND oi.painting_id=? AND o.status='Delivered' ORDER BY o.id DESC""",
+        (session["email"], painting_id)).fetchone()
+    if not order:
+        con.close(); return render_template("message.html", title="Review Not Allowed",
+            text="You can review a painting only after your order is delivered.")
+    existing = con.execute("SELECT id FROM reviews WHERE user_email=? AND painting_id=?",
+                           (session["email"], painting_id)).fetchone()
+    if existing:
+        con.execute("UPDATE reviews SET rating=?,review=?,order_id=?,created=? WHERE id=?",
+                    (rating, request.form.get("review","").strip(), order["id"], now(), existing["id"]))
+    else:
+        con.execute("INSERT INTO reviews(user_email,painting_id,order_id,rating,review,created)"
+                    " VALUES(?,?,?,?,?,?)",
+                    (session["email"], painting_id, order["id"], rating,
+                     request.form.get("review","").strip(), now()))
+    p = con.execute("SELECT artist_email,name FROM paintings WHERE id=?", (painting_id,)).fetchone()
+    if p:
+        notify(con, p["artist_email"], "New Review for Your Art",
+               f"You received a {rating}-star review for {p['name']}.", f"/product/{painting_id}")
+    con.commit(); con.close()
+    return redirect(url_for("product", painting_id=painting_id))
+
+@app.route("/admin/coupon", methods=["POST"])
+def admin_coupon():
+    if session.get("role") != "admin": return redirect(url_for("login"))
+    code = request.form.get("code","").strip().upper()
+    percent = int(request.form.get("percent") or 0)
+    min_order = int(request.form.get("min_order") or 0)
+    if not code or percent < 1 or percent > 90:
+        return render_template("message.html", title="Coupon Details Wrong",
+            text="Enter a coupon code and a discount between 1% and 90%.")
+    con = db()
+    try:
+        con.execute("INSERT INTO coupons(code,percent,min_order,active,created) VALUES(?,?,?,1,?)",
+                    (code, percent, min_order, now())); con.commit()
+        msg = f"Coupon {code} created: {percent}% off on orders of Rs.{min_order} and above."
+    except sqlite3.IntegrityError:
+        msg = "This coupon code already exists."
+    con.close()
+    return render_template("message.html", title="Coupon", text=msg)
+
+@app.route("/admin/coupon/<int:coupon_id>/toggle", methods=["POST"])
+def admin_coupon_toggle(coupon_id):
+    if session.get("role") != "admin": return redirect(url_for("login"))
+    con = db()
+    con.execute("UPDATE coupons SET active=CASE WHEN active=1 THEN 0 ELSE 1 END WHERE id=?",
+                (coupon_id,)); con.commit(); con.close()
+    return redirect(url_for("admin"))
+
+@app.route("/help")
+def help():
+    return render_template("help.html", commission_percent=COMMISSION_PERCENT)
 
 # ---------- SEO ----------
 @app.route("/robots.txt")
