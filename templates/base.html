@@ -7,8 +7,8 @@
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" href="/static/favicon.png">
-<link rel="stylesheet" href="/static/style.css"></head><body class="{% block bodyclass %}{% endblock %}">
-<div id="splash" role="dialog" aria-modal="true" aria-label="ArtNestora"><video id="splash-video-wide" src="/static/splash-wide.mp4" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><video id="splash-video" src="/static/splash.mp4" muted playsinline preload="none"></video><div id="splash-fallback-logo"><img id="splash-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives"></div><button id="splash-skip" type="button">Skip</button></div>
+<link rel="stylesheet" href="/static/style.css?v=20261223-wide"></head><body class="{% block bodyclass %}{% endblock %}">
+<div id="splash" role="dialog" aria-modal="true" aria-label="ArtNestora"><video id="splash-video-wide" src="/static/splash-wide.mp4?v=20261223-wide" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><video id="splash-video" src="/static/splash.mp4?v=20261223-wide" muted playsinline preload="none"></video><div id="splash-fallback-logo"><img id="splash-logo" src="/static/logo.png" alt="ArtNestora - Where Art Lives"></div><button id="splash-skip" type="button">Skip</button></div>
 <header class="topbar">
   <a class="logo" href="/" aria-label="ArtNestora home"><img class="logo-img" src="/static/logo.png" alt="ArtNestora - Where Art Lives"></a>
   <form class="search" action="/gallery" method="get">
@@ -59,7 +59,7 @@
 (function(){
   var splash=document.getElementById("splash");
   if(splash){
-    if(sessionStorage.getItem("artnestora-splash")){splash.remove();}
+    if(sessionStorage.getItem("artnestora-splash-20261223-wide")){splash.remove();}
     else{
       var wideVideo=document.getElementById("splash-video-wide"),phoneVideo=document.getElementById("splash-video"),done=false;
       /* Wide/landscape screens (laptop 16:10) get the wide animation;
@@ -75,7 +75,7 @@
         if(el!==splash&&el.tagName!=="SCRIPT"){try{el.inert=true;locked.push(el);}catch(e){}}});
       document.body.style.overflow="hidden";
       function closeSplash(){if(done)return;done=true;
-        sessionStorage.setItem("artnestora-splash","1");
+        sessionStorage.setItem("artnestora-splash-20261223-wide","1");
         try{video.pause();}catch(e){}
         locked.forEach(function(el){try{el.inert=false;}catch(e){}});
         document.body.style.overflow="";
