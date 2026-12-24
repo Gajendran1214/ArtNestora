@@ -105,7 +105,7 @@ DEFAULT_IMAGE = "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=
 ORDER_FLOW = ["Placed","Confirmed","Packed","Shipped","Delivered"]
 RETURN_WINDOW_DAYS = 7
 COMMISSION_PERCENT = 20  # ArtNestora commission: 20% of the painting price, 80% to the artist
-FREE_DELIVERY_THRESHOLD = 5999  # Free delivery on orders of Rs.5,999 and above
+FREE_DELIVERY_THRESHOLD = 5999  # Free delivery on the first order of Rs.5,999 and above
 DELIVERY_CHARGE = 79
 
 def db():
@@ -294,8 +294,13 @@ def cart_items():
         if p:
             items.append({"p": p, "qty": qty, "line": p["price"] * qty})
             subtotal += p["price"] * qty
+    first_order = True
+    if session.get("email"):
+        first_order = con.execute(
+            "SELECT COUNT(*) c FROM orders WHERE user_email=? AND status!='Cancelled'",
+            (session["email"],)).fetchone()["c"] == 0
     con.close()
-    delivery = 0 if subtotal == 0 or subtotal >= FREE_DELIVERY_THRESHOLD else DELIVERY_CHARGE
+    delivery = 0 if subtotal == 0 or (first_order and subtotal >= FREE_DELIVERY_THRESHOLD) else DELIVERY_CHARGE
     return items, subtotal, delivery, subtotal + delivery
 
 @app.before_request

@@ -9,7 +9,7 @@
 <tr><td>Size</td><td>{{ p.size or '-' }}</td></tr>
 <tr><td>Medium</td><td>{{ p.medium or p.category }}</td></tr>
 <tr><td>Type</td><td>{{ 'Custom / personalised art (drawn to your requirements)' if p.art_type=='custom' else 'Ready-made art' }}</td></tr>
-<tr><td>Delivery</td><td>Estimated by {{ delivery_date }} - free delivery on orders of Rs.5,999 and above</td></tr>
+<tr><td>Delivery</td><td>Estimated by {{ delivery_date }} - free delivery on your first order of Rs.5,999 and above</td></tr>
 <tr><td>Returns</td><td>{% if p.art_type=='custom' %}Custom art: claims only for damaged, wrong, or not-as-described items.{% else %}You can request a return within 7 days of delivery.{% endif %} <a href="/return-policy">View policy</a></td></tr></table>
 <div class="pincheck"><input id="pin" maxlength="6" placeholder="Enter delivery pincode">
 <button class="btn small" onclick="checkPin()">Check</button> <span id="pinmsg"></span></div>
