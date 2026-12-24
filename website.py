@@ -108,7 +108,51 @@ COMMISSION_PERCENT = 20  # ArtNestora commission: 20% of the painting price, 80%
 FREE_DELIVERY_THRESHOLD = 5999  # Free delivery on the first order of Rs.5,999 and above
 DELIVERY_CHARGE = 79
 
+class _Row(tuple):
+    # Tuple row that also supports r["column"] like sqlite3.Row.
+    def __new__(cls, columns, values):
+        row = super().__new__(cls, values)
+        row._columns = columns
+        return row
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            return super().__getitem__(self._columns.index(key))
+        return super().__getitem__(key)
+    def keys(self):
+        return list(self._columns)
+
+class _Cursor:
+    def __init__(self, cur):
+        self._cur = cur
+        self.lastrowid = getattr(cur, "lastrowid", None)
+        desc = getattr(cur, "description", None) or []
+        self._columns = [d[0] for d in desc]
+    def fetchone(self):
+        row = self._cur.fetchone()
+        return _Row(self._columns, row) if row is not None else None
+    def fetchall(self):
+        return [_Row(self._columns, row) for row in self._cur.fetchall()]
+    def __iter__(self):
+        return iter(self.fetchall())
+
+class _Connection:
+    def __init__(self, con):
+        self._con = con
+    def execute(self, sql, params=()):
+        return _Cursor(self._con.execute(sql, params))
+    def commit(self):
+        self._con.commit()
+    def close(self):
+        self._con.close()
+
 def db():
+    # Permanent hosted database (Turso/libSQL) when configured in Render
+    # Environment; otherwise the local SQLite file for development.
+    url = os.environ.get("TURSO_DATABASE_URL", "").strip()
+    token = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
+    if url and token:
+        import libsql
+        return _Connection(libsql.connect(database=url, auth_token=token))
     con = sqlite3.connect(os.path.join(os.path.dirname(os.path.abspath(__file__)), "painting.db"))
     con.row_factory = sqlite3.Row
     return con
@@ -305,6 +349,11 @@ def cart_items():
 
 @app.before_request
 def require_account_first():
+    # Opening Alerts clears the unread badge on that same page.
+    if request.endpoint == "notifications" and session.get("email"):
+        con = db()
+        con.execute("UPDATE notifications SET is_read=1 WHERE user_email=?", (session["email"],))
+        con.commit(); con.close()
     # The account screen must appear first when the app opens.
     public = {"login","register","artist_verification","return_policy","robots","sitemap","static","payment_verify","help"}
     if request.endpoint in public or session.get("user"):

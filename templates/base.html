@@ -21,7 +21,7 @@
     <details class="account-menu"><summary class="nav-item">{% if current_profile_photo %}<img class="avatar avatar-sm" src="{{ current_profile_photo }}" alt="{{ session.user }}">{% else %}<span class="avatar avatar-sm avatar-initial">{{ session.user[:1]|upper }}</span>{% endif %}<span class="nav-label">{{ session.user }} &#9662;</span></summary>
       <div class="account-dropdown">
         <a href="/profile">Account</a><a href="/my-orders">My Orders</a>
-        <a href="/notifications">Notifications{% if unread_notifications %} <b class="badge">{{ unread_notifications }}</b>{% endif %}</a>
+        <a href="/notifications">Notifications</a>
         <a href="/chat">Chat</a>
         {% if session.role=='admin' %}<a href="/admin">Admin</a>{% endif %}
         {% if session.role in ['artist','admin'] %}<a href="/add-painting">Sell Art</a><a href="/artist-earnings">My Earnings</a><a href="/live/create">Go Live</a>{% endif %}
