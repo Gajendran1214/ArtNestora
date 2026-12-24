@@ -145,14 +145,67 @@ class _Connection:
     def close(self):
         self._con.close()
 
+class _HttpCursor:
+    def __init__(self, columns, rows, lastrowid=None):
+        self._columns=columns; self._rows=rows; self.lastrowid=lastrowid
+    def fetchone(self):
+        return _Row(self._columns, self._rows[0]) if self._rows else None
+    def fetchall(self):
+        return [_Row(self._columns, r) for r in self._rows]
+    def __iter__(self):
+        return iter(self.fetchall())
+
+def _arg(v):
+    if v is None: return {"type":"null"}
+    if isinstance(v,bool): return {"type":"integer","value":str(int(v))}
+    if isinstance(v,int): return {"type":"integer","value":str(v)}
+    if isinstance(v,float): return {"type":"float","value":v}
+    if isinstance(v,bytes): return {"type":"blob","base64":base64.b64encode(v).decode()}
+    return {"type":"text","value":str(v)}
+
+def _val(v):
+    t=v.get("type")
+    if t=="null": return None
+    if t=="integer": return int(v["value"])
+    if t=="float": return float(v["value"])
+    if t=="blob": return base64.b64decode(v["base64"])
+    return v.get("value")
+
+class _HttpConnection:
+    # Turso over HTTPS (no native libsql module, which crashed the
+    # free Render worker). Each execute is one pipeline request.
+    def __init__(self, url, token):
+        self._url=url.replace("libsql://","https://",1).rstrip("/")+"/v2/pipeline"
+        self._token=token
+    def execute(self, sql, params=()):
+        body=json.dumps({"requests":[
+            {"type":"execute","stmt":{"sql":sql,"args":[_arg(v) for v in params]}},
+            {"type":"close"}]}).encode()
+        req=urllib.request.Request(self._url, data=body, headers={
+            "Authorization":"Bearer "+self._token,
+            "Content-Type":"application/json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data=json.load(r)
+        first=data["results"][0]
+        if first.get("type")=="error":
+            raise sqlite3.OperationalError(first["error"].get("message","Turso error"))
+        result=first["response"]["result"]
+        cols=[c["name"] for c in result.get("cols",[])]
+        rows=[tuple(_val(v) for v in row) for row in result.get("rows",[])]
+        last=result.get("last_insert_rowid")
+        return _HttpCursor(cols, rows, int(last) if last is not None else None)
+    def commit(self):
+        pass
+    def close(self):
+        pass
+
 def db():
     # Permanent hosted database (Turso/libSQL) when configured in Render
     # Environment; otherwise the local SQLite file for development.
     url = os.environ.get("TURSO_DATABASE_URL", "").strip()
     token = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
     if url and token:
-        import libsql
-        return _Connection(libsql.connect(database=url, auth_token=token))
+        return _HttpConnection(url, token)
     con = sqlite3.connect(os.path.join(os.path.dirname(os.path.abspath(__file__)), "painting.db"))
     con.row_factory = sqlite3.Row
     return con
@@ -209,8 +262,28 @@ SCHEMA = {
   "recently_viewed": [("user_email","TEXT"),("painting_id","INTEGER"),("viewed_at","TEXT")],
 }
 
+def _ensure_admin(con):
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@painting.com").strip().lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "")
+    if admin_password:
+        row = con.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone()
+        if row:
+            con.execute("UPDATE users SET password=?, role='admin', status='approved' WHERE id=?",
+                        (admin_password, row[0]))
+        else:
+            con.execute("INSERT INTO users(name,email,password,role,status) VALUES(?,?,?,?,?)",
+                        ("Admin", admin_email, admin_password, "admin", "approved"))
+    elif not con.execute("SELECT id FROM users WHERE email='admin@painting.com'").fetchone():
+        con.execute("INSERT INTO users(name,email,password,role,status) VALUES(?,?,?,?,?)",
+                    ("Admin","admin@painting.com","admin123","admin","approved"))
+
 def init_db():
     con = db()
+    try:
+        con.execute("SELECT id FROM users LIMIT 1").fetchone()
+        _ensure_admin(con); con.commit(); con.close(); return
+    except Exception:
+        pass
     for table, columns in SCHEMA.items():
         cols_sql = ",".join(f"{col} {typ}" for col, typ in columns)
         con.execute(f"CREATE TABLE IF NOT EXISTS {table}"
